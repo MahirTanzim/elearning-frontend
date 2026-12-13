@@ -31,13 +31,50 @@ function movedIds(list, index, delta) {
     ;[ids[index], ids[target]] = [ids[target], ids[index]]
   return ids
 }
+const MAX_VIDEO = 200 * 1024 * 1024
+const MAX_PDF = 20 * 1024 * 1024
+const MAX_THUMBNAIL = 2 * 1024 * 1024
 
-function LessonRow({ lesson, index, count, locked, run, onMove }) {
+function formatSize(bytes) {
+  if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB'
+  return Math.max(1, Math.round(bytes / 1024)) + ' KB'
+}
+
+function formatDuration(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+// Reads the length of a video file inside the browser (the video is not uploaded for this)
+function readVideoDuration(file) {
+  return new Promise((resolve) => {
+    const video = document.createElement('video')
+    const url = URL.createObjectURL(file)
+    const finish = (value) => {
+      URL.revokeObjectURL(url)
+      resolve(value)
+    }
+    const timer = setTimeout(() => finish(null), 5000)
+    video.preload = 'metadata'
+    video.onloadedmetadata = () => {
+      clearTimeout(timer)
+      finish(Number.isFinite(video.duration) ? Math.round(video.duration) : null)
+    }
+    video.onerror = () => {
+      clearTimeout(timer)
+      finish(null)
+    }
+    video.src = url
+  })
+}
+
+function LessonRow({ lesson, index, count, locked, run, notify, onMove }) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(lesson.title)
   const [description, setDescription] = useState(lesson.description || '')
   const [textContent, setTextContent] = useState(lesson.textContent || '')
   const [freePreview, setFreePreview] = useState(lesson.freePreview)
+  const [progress, setProgress] = useState(null)
+  const [videoUrl, setVideoUrl] = useState(null)
 
   const save = async () => {
     const ok = await run(
@@ -53,6 +90,56 @@ function LessonRow({ lesson, index, count, locked, run, onMove }) {
     }
   }
 
+  const upload = async (file) => {
+    if (!file) return
+    const limit = lesson.type === 'VIDEO' ? MAX_VIDEO : MAX_PDF
+    if (file.size > limit) {
+      notify({ ok: false, text: `File is too large (max ${formatSize(limit)}).` })
+      return
+    }
+
+    const formData = new FormData()
+    formData.append('file', file)
+    if (lesson.type === 'VIDEO') {
+      const seconds = await readVideoDuration(file)
+      if (seconds) formData.append('durationSeconds', String(seconds))
+    }
+
+    setProgress(0)
+    await run(
+      () =>
+        api.post(`/instructor/lessons/${lesson.id}/file`, formData, {
+          onUploadProgress: (e) => {
+            if (e.total) setProgress(Math.round((e.loaded * 100) / e.total))
+          },
+        }),
+      'File uploaded.'
+    )
+    setProgress(null)
+    setVideoUrl(null)
+  }
+
+  const removeFile = () => {
+    if (window.confirm('Remove the uploaded file from this lesson?')) {
+      setVideoUrl(null)
+      run(() => api.delete(`/instructor/lessons/${lesson.id}/file`), 'File removed.')
+    }
+  }
+
+  // Asks the server for a temporary link, then plays or opens it
+  const preview = async () => {
+    try {
+      const res = await api.get(`/lessons/${lesson.id}/file-url`)
+      if (lesson.type === 'PDF') {
+        window.open(res.data.url, '_blank', 'noopener')
+      } else {
+        setVideoUrl(res.data.url)
+      }
+    } catch {
+      notify({ ok: false, text: 'Could not open the file.' })
+    }
+  }
+
   return (
     <li>
       [{lesson.type}] {lesson.title} {lesson.freePreview && <b>(free preview)</b>}{' '}
@@ -64,6 +151,50 @@ function LessonRow({ lesson, index, count, locked, run, onMove }) {
           <button onClick={remove}>Delete</button>
         </>
       )}
+
+      {lesson.type !== 'TEXT' && (
+        <div style={{ marginLeft: 16 }}>
+          {lesson.hasFile ? (
+            <>
+              File: {lesson.fileName} ({formatSize(lesson.fileSizeBytes)}
+              {lesson.durationSeconds ? `, ${formatDuration(lesson.durationSeconds)}` : ''}){' '}
+              <button onClick={preview}>Preview</button>{' '}
+              {!locked && <button onClick={removeFile}>Remove file</button>}
+            </>
+          ) : (
+            <i>No file uploaded yet.</i>
+          )}
+
+          {!locked && (
+            <div>
+              {lesson.hasFile ? 'Replace' : 'Upload'}{' '}
+              {lesson.type === 'VIDEO' ? 'video (MP4 or WebM, max 200 MB)' : 'PDF (max 20 MB)'}:{' '}
+              <input
+                type="file"
+                accept={lesson.type === 'VIDEO' ? '.mp4,.webm' : '.pdf'}
+                disabled={progress !== null}
+                onChange={(e) => {
+                  upload(e.target.files[0])
+                  e.target.value = ''
+                }}
+              />
+              {progress !== null && (
+                <span>
+                  {' '}
+                  <progress value={progress} max="100" /> {progress}%
+                </span>
+              )}
+            </div>
+          )}
+
+          {videoUrl && (
+            <div>
+              <video src={videoUrl} controls width="480" />
+            </div>
+          )}
+        </div>
+      )}
+
       {open && (
         <div style={{ marginLeft: 16 }}>
           <div>
@@ -92,7 +223,7 @@ function LessonRow({ lesson, index, count, locked, run, onMove }) {
   )
 }
 
-function SectionBlock({ section, index, count, locked, run, onMove }) {
+function SectionBlock({ section, index, count, locked, run, notify, onMove }) {
   const [title, setTitle] = useState('')
   const [type, setType] = useState('VIDEO')
   const [freePreview, setFreePreview] = useState(false)
@@ -149,6 +280,7 @@ function SectionBlock({ section, index, count, locked, run, onMove }) {
             count={section.lessons.length}
             locked={locked}
             run={run}
+            notify={notify}
             onMove={moveLesson}
           />
         ))}
@@ -169,7 +301,44 @@ function SectionBlock({ section, index, count, locked, run, onMove }) {
     </div>
   )
 }
+function ThumbnailBox({ course, locked, run, notify }) {
+  const upload = (file) => {
+    if (!file) return
+    if (file.size > MAX_THUMBNAIL) {
+      notify({ ok: false, text: 'Image is too large (max 2 MB).' })
+      return
+    }
+    const formData = new FormData()
+    formData.append('file', file)
+    run(() => api.post(`/instructor/courses/${course.id}/thumbnail`, formData), 'Thumbnail updated.')
+  }
 
+  const remove = () => run(() => api.delete(`/instructor/courses/${course.id}/thumbnail`), 'Thumbnail removed.')
+
+  return (
+    <div>
+      {course.thumbnailUrl ? (
+        <img src={course.thumbnailUrl} alt="Course thumbnail" width={240} style={{ display: 'block' }} />
+      ) : (
+        <p>No thumbnail yet.</p>
+      )}
+      {!locked && (
+        <div>
+          PNG or JPG, at least 320x180, max 2 MB:{' '}
+          <input
+            type="file"
+            accept=".png,.jpg,.jpeg"
+            onChange={(e) => {
+              upload(e.target.files[0])
+              e.target.value = ''
+            }}
+          />{' '}
+          {course.thumbnailUrl && <button onClick={remove}>Remove thumbnail</button>}
+        </div>
+      )}
+    </div>
+  )
+}
 export default function CourseEditorPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -335,6 +504,8 @@ export default function CourseEditorPage() {
 
       {!isNew && course && (
         <>
+          <h2>Thumbnail</h2>
+          <ThumbnailBox course={course} locked={locked} run={run} notify={setMessage} />
           <h2>Curriculum</h2>
           {course.sections.length === 0 && <p>No sections yet. Add the first one below.</p>}
           {course.sections.map((s, i) => (
@@ -345,6 +516,7 @@ export default function CourseEditorPage() {
               count={course.sections.length}
               locked={locked}
               run={run}
+              notify={setMessage}
               onMove={moveSection}
             />
           ))}
@@ -356,7 +528,7 @@ export default function CourseEditorPage() {
             </form>
           )}
 
-          <p>Video, PDF and file uploads for lessons come in the next slice.</p>
+        
 
           {!locked && (
             <p>

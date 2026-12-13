@@ -38,6 +38,9 @@ export default function InstructorCoursesPage() {
           <tbody>
             {items.map((c) => (
               <tr key={c.id}>
+                <td>
+                  {c.thumbnailUrl && <img src={c.thumbnailUrl} alt="" width={80} />}
+                </td>
                 <td>{c.title}</td>
                 <td>{c.categoryName}</td>
                 <td>
