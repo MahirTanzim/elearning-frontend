@@ -75,6 +75,7 @@ function LessonRow({ lesson, index, count, locked, run, notify, onMove }) {
   const [freePreview, setFreePreview] = useState(lesson.freePreview)
   const [progress, setProgress] = useState(null)
   const [videoUrl, setVideoUrl] = useState(null)
+  // const [readiness, setReadiness] = useState(null)
 
   const save = async () => {
     const ok = await run(
@@ -351,6 +352,7 @@ export default function CourseEditorPage() {
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
   const [newSection, setNewSection] = useState('')
+  const [readiness, setReadiness] = useState(null)
 
   useEffect(() => {
     publicApi.get('/public/categories').then((res) => setCategories(res.data)).catch(() => { })
@@ -367,6 +369,17 @@ export default function CourseEditorPage() {
       .catch((err) => setMessage({ ok: false, text: errorText(err) }))
       .finally(() => setLoading(false))
   }, [id, isNew])
+
+  useEffect(() => {
+    if (!course || !['DRAFT', 'REJECTED', 'UNPUBLISHED'].includes(course.status)) {
+      setReadiness(null)
+      return
+    }
+    api
+      .get(`/instructor/courses/${course.id}/readiness`)
+      .then((res) => setReadiness(res.data))
+      .catch(() => { })
+  }, [course])
 
   // runs an API call that returns the whole course; shows a message; returns true on success
   async function run(action, successText) {
@@ -423,6 +436,13 @@ export default function CourseEditorPage() {
     const ok = await run(() => api.post(`/instructor/courses/${id}/sections`, { title: newSection }), 'Section added.')
     if (ok) setNewSection('')
   }
+  const submitCourse = () => {
+    if (!window.confirm('Submit this course for review? You cannot edit it while it is being reviewed.')) return
+    run(() => api.post(`/instructor/courses/${id}/submit`), 'Course submitted for review.')
+  }
+
+  const withdrawCourse = () =>
+    run(() => api.post(`/instructor/courses/${id}/withdraw`), 'Course withdrawn. You can edit it again.')
 
   const moveSection = (index, delta) => {
     const ids = movedIds(course.sections, index, delta)
@@ -431,7 +451,7 @@ export default function CourseEditorPage() {
 
   if (loading) return <p>Loading...</p>
 
-  const locked = !isNew && course && !['DRAFT', 'REJECTED'].includes(course.status)
+  const locked = !isNew && course && !['DRAFT', 'REJECTED', 'UNPUBLISHED'].includes(course.status)
 
   return (
     <div>
@@ -447,8 +467,11 @@ export default function CourseEditorPage() {
           <b>Status:</b> {course.status}
         </p>
       )}
-      {!isNew && course?.status === 'REJECTED' && (
-        <p style={{ color: 'red' }}>Rejected: {course.rejectionReason || 'no reason given'}</p>
+      {!isNew && ['REJECTED', 'UNPUBLISHED'].includes(course?.status) && (
+        <p style={{ color: 'red' }}>
+          {course.status === 'REJECTED' ? 'Rejected' : 'Unpublished by an admin'}:{' '}
+          {course.rejectionReason || 'no reason given'}. Fix the problems and submit again.
+        </p>
       )}
       {locked && <p>This course cannot be edited while it is {course.status}.</p>}
 
@@ -519,6 +542,7 @@ export default function CourseEditorPage() {
               notify={setMessage}
               onMove={moveSection}
             />
+            
           ))}
 
           {!locked && (
@@ -527,8 +551,34 @@ export default function CourseEditorPage() {
               <button type="submit" disabled={busy}>Add section</button>
             </form>
           )}
+                    <h2>Submit for review</h2>
+          {course.status === 'SUBMITTED' && (
+            <p>
+              Your course is waiting for an admin to review it.{' '}
+              <button onClick={withdrawCourse} disabled={busy}>Withdraw</button>
+            </p>
+          )}
+          {course.status === 'PUBLISHED' && <p>Your course is published.</p>}
+          {!locked && readiness && (
+            <>
+              {readiness.ready ? (
+                <p style={{ color: 'green' }}>Everything is in place. You can submit this course.</p>
+              ) : (
+                <>
+                  <p>Before you can submit, fix these:</p>
+                  <ul>
+                    {readiness.problems.map((problem) => (
+                      <li key={problem}>{problem}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <button onClick={submitCourse} disabled={busy || !readiness.ready}>
+                Submit for review
+              </button>
+            </>
+          )}
 
-        
 
           {!locked && (
             <p>

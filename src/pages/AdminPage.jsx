@@ -8,6 +8,9 @@ export default function AdminPage() {
         <li>
           <Link to="/admin/instructor-applications">Instructor applications</Link>
         </li>
+        <li>
+          <Link to="/admin/courses">Course approvals</Link>
+        </li>
       </ul>
       <Link to="/">Back</Link>
     </div>
