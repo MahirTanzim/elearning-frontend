@@ -18,6 +18,8 @@ import CourseEditorPage from './pages/CourseEditorPage'
 import InstructorCoursesPage from './pages/InstructorCoursesPage'
 import AdminCourseDetailPage from './pages/AdminCourseDetailPage'
 import AdminCoursesPage from './pages/AdminCoursesPage'
+import CatalogPage from './pages/CatalogPage'
+import CoursePage from './pages/CoursePage'
 import { useAuth } from './auth/AuthContext'
 import './App.css'
 
@@ -111,6 +113,8 @@ function App() {
             </Route>
             <Route path="/admin/courses" element={<AdminCoursesPage />} />
             <Route path="/admin/courses/:id" element={<AdminCourseDetailPage />} />
+            <Route path="/courses" element={<CatalogPage />} />
+            <Route path="/courses/:slug" element={<CoursePage />} />
           </Routes>
         </main>
       </div>

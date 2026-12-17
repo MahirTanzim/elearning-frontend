@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { publicApi } from '../api/client'
 import Avatar from '../components/Avatar'
+import CourseCard from '../components/CourseCard'
 
 // Links are validated on the server too, but we never trust one blindly in an href
 const safeHref = (url) => (/^https?:\/\//i.test(url) ? url : '#')
@@ -9,6 +10,7 @@ const safeHref = (url) => (/^https?:\/\//i.test(url) ? url : '#')
 export default function PublicInstructorPage() {
   const { id } = useParams()
   const [instructor, setInstructor] = useState(null)
+  const [courses, setCourses] = useState([])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -20,6 +22,14 @@ export default function PublicInstructorPage() {
       .catch((err) =>
         setError(err.response?.status === 404 ? 'This instructor was not found.' : 'Could not load the profile.')
       )
+  }, [id])
+
+  // NEW: loads this instructor's published courses
+  useEffect(() => {
+    publicApi
+      .get('/public/courses', { params: { instructorId: id, size: 24 } })
+      .then((res) => setCourses(res.data.items))
+      .catch(() => setCourses([]))
   }, [id])
 
   if (error) {
@@ -78,6 +88,15 @@ export default function PublicInstructorPage() {
           </ul>
         </>
       )}
+
+      {/* NEW: course cards */}
+      <h2>Courses by {instructor.fullName}</h2>
+      {courses.length === 0 && <p>No published courses yet.</p>}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+        {courses.map((c) => (
+          <CourseCard key={c.id} course={c} />
+        ))}
+      </div>
 
       <h2>Ratings</h2>
       <p>Ratings and reviews will appear here once learners can take this instructor's courses.</p>
