@@ -17,7 +17,7 @@ export default function HomePage() {
       .get('/public/courses', { params: { size: 8 } })
       .then((res) => setFeatured(res.data.items))
       .catch(() => setFeatured([]))
-    publicApi.get('/public/categories').then((res) => setCategories(res.data)).catch(() => {})
+    publicApi.get('/public/categories').then((res) => setCategories(res.data)).catch(() => { })
   }, [])
 
   const submitSearch = (e) => {
@@ -42,6 +42,9 @@ export default function HomePage() {
         <Link to="/courses">All courses</Link> | <Link to="/instructors">Instructors</Link>
         {user ? (
           <>
+
+            {' | '}
+            <Link to="/my-learning">My learning</Link>
             {' | '}
             <Link to="/profile">My profile</Link>
             {!user.roles.includes('INSTRUCTOR') && (

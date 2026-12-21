@@ -20,7 +20,10 @@ import AdminCourseDetailPage from './pages/AdminCourseDetailPage'
 import AdminCoursesPage from './pages/AdminCoursesPage'
 import CatalogPage from './pages/CatalogPage'
 import CoursePage from './pages/CoursePage'
+import FakePayPage from './pages/FakePayPage'
+import MyLearningPage from './pages/MyLearningPage'
 import { useAuth } from './auth/AuthContext'
+
 import './App.css'
 
 function AppHeader() {
@@ -115,6 +118,8 @@ function App() {
             <Route path="/admin/courses/:id" element={<AdminCourseDetailPage />} />
             <Route path="/courses" element={<CatalogPage />} />
             <Route path="/courses/:slug" element={<CoursePage />} />
+            <Route path="/my-learning" element={<MyLearningPage />} />
+            <Route path="/pay/fake/:orderId" element={<FakePayPage />} />
           </Routes>
         </main>
       </div>

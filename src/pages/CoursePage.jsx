@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { publicApi } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import { LEVEL_LABELS, formatClock, formatPrice, formatTotal } from '../utils/format'
 
-function PreviewLesson({ lesson, user }) {
+function PreviewLesson({ lesson, user, enrolled }) {
   const [videoUrl, setVideoUrl] = useState(null)
   const [message, setMessage] = useState('')
 
@@ -19,18 +19,19 @@ function PreviewLesson({ lesson, user }) {
         setVideoUrl(res.data.url)
       }
     } catch {
-      setMessage('Could not open this preview.')
+      setMessage('Could not open this lesson.')
     }
   }
 
-  const canOpen = lesson.hasFile && lesson.type !== 'TEXT'
+  const hasOpenableFile = lesson.hasFile && lesson.type !== 'TEXT'
+  const allowed = lesson.freePreview || enrolled
 
   return (
     <li>
       [{lesson.type}] {lesson.title}{' '}
       {lesson.durationSeconds ? `(${formatClock(lesson.durationSeconds)}) ` : ''}
-      {lesson.freePreview ? <b>Free preview </b> : <span title="Included after enrolling">locked </span>}
-      {lesson.freePreview && canOpen && (user ? (
+      {lesson.freePreview ? <b>Free preview </b> : enrolled ? <span>included </span> : <span>locked </span>}
+      {hasOpenableFile && allowed && (user ? (
         <button onClick={open}>{lesson.type === 'VIDEO' ? 'Watch' : 'Open'}</button>
       ) : (
         <Link to="/login">Log in to {lesson.type === 'VIDEO' ? 'watch' : 'open'}</Link>
@@ -53,9 +54,13 @@ function PreviewLesson({ lesson, user }) {
 
 export default function CoursePage() {
   const { slug } = useParams()
+  const navigate = useNavigate()
   const { user } = useAuth()
   const [course, setCourse] = useState(null)
   const [error, setError] = useState('')
+  const [enrolled, setEnrolled] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [buyMessage, setBuyMessage] = useState('')
 
   useEffect(() => {
     setCourse(null)
@@ -68,6 +73,38 @@ export default function CoursePage() {
       )
   }, [slug])
 
+  // does this logged-in learner already own the course?
+  useEffect(() => {
+    if (!user || !course) {
+      setEnrolled(false)
+      return
+    }
+    api
+      .get('/me/enrollments')
+      .then((res) => setEnrolled(res.data.some((e) => e.courseId === course.id)))
+      .catch(() => setEnrolled(false))
+  }, [user, course])
+
+  const enroll = async () => {
+    if (!user) {
+      navigate('/login')
+      return
+    }
+    setBusy(true)
+    setBuyMessage('')
+    try {
+      const res = await api.post('/orders', { courseId: course.id })
+      if (res.data.status === 'ENROLLED') {
+        navigate('/my-learning')
+      } else {
+        window.location.assign(res.data.paymentUrl) // fake page now, the real gateway later
+      }
+    } catch (err) {
+      setBuyMessage(err.response?.data?.message || 'Could not start checkout. Please try again.')
+      setBusy(false)
+    }
+  }
+
   if (error) {
     return (
       <div>
@@ -77,6 +114,8 @@ export default function CoursePage() {
     )
   }
   if (!course) return <p>Loading...</p>
+
+  const isFree = Number(course.price) === 0
 
   return (
     <div>
@@ -130,7 +169,7 @@ export default function CoursePage() {
               </h3>
               <ul>
                 {s.lessons.map((l) => (
-                  <PreviewLesson key={l.id} lesson={l} user={user} />
+                  <PreviewLesson key={l.id} lesson={l} user={user} enrolled={enrolled} />
                 ))}
               </ul>
             </div>
@@ -139,8 +178,22 @@ export default function CoursePage() {
 
         <div style={{ border: '1px solid #ccc', padding: 16, alignSelf: 'flex-start', minWidth: 220 }}>
           <h2 style={{ marginTop: 0 }}>{formatPrice(course.price, course.currency)}</h2>
-          <button disabled>Enroll (coming soon)</button>
-          <p>Enrolling opens in the next phase.</p>
+          {enrolled ? (
+            <>
+              <p>
+                <b>You are enrolled.</b>
+              </p>
+              <Link to="/my-learning">Go to my learning</Link>
+            </>
+          ) : (
+            <>
+              <button onClick={enroll} disabled={busy}>
+                {busy ? 'Please wait...' : isFree ? 'Enroll for free' : 'Buy now'}
+              </button>
+              {!user && <p>You will be asked to log in first.</p>}
+              {buyMessage && <p style={{ color: 'red' }}>{buyMessage}</p>}
+            </>
+          )}
         </div>
       </div>
 
