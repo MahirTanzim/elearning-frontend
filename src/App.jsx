@@ -22,6 +22,7 @@ import CatalogPage from './pages/CatalogPage'
 import CoursePage from './pages/CoursePage'
 import FakePayPage from './pages/FakePayPage'
 import MyLearningPage from './pages/MyLearningPage'
+import LearnPage from './pages/LearnPage'
 import { useAuth } from './auth/AuthContext'
 
 import './App.css'
@@ -120,6 +121,8 @@ function App() {
             <Route path="/courses/:slug" element={<CoursePage />} />
             <Route path="/my-learning" element={<MyLearningPage />} />
             <Route path="/pay/fake/:orderId" element={<FakePayPage />} />
+            <Route path="/learn/:courseId" element={<LearnPage />} />
+            <Route path="/learn/:courseId/lessons/:lessonId" element={<LearnPage />} />
           </Routes>
         </main>
       </div>

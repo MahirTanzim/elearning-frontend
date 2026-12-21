@@ -37,16 +37,28 @@ export default function MyLearningPage() {
               <h3 style={{ margin: '8px 0 4px' }}>{c.title}</h3>
               <div>{c.instructorName}</div>
               <div>{LEVEL_LABELS[c.level] || c.level}</div>
-              <div>Enrolled {c.enrolledAt ? new Date(c.enrolledAt).toLocaleDateString() : ''}</div>
-              {c.courseStatus === 'PUBLISHED' ? (
-                <Link to={`/courses/${c.slug}`}>Open course page</Link>
-              ) : (
-                <i>No longer on sale. Your access stays.</i>
-              )}
+
+              <progress value={c.progressPercent} max="100" style={{ width: '100%' }} />
+              <div>
+                {c.progressPercent}% ({c.completedCount} of {c.totalCount} lessons)
+              </div>
+              {c.completedAt && <div><b>Completed</b></div>}
+
+              <p>
+                <Link to={`/learn/${c.courseId}`}>
+                  {c.completedCount === 0 ? 'Start learning' : c.completedAt ? 'Review course' : 'Continue'}
+                </Link>
+                {c.courseStatus === 'PUBLISHED' && (
+                  <>
+                    {' | '}
+                    <Link to={`/courses/${c.slug}`}>Course page</Link>
+                  </>
+                )}
+              </p>
+              {c.courseStatus !== 'PUBLISHED' && <i>No longer on sale. Your access stays.</i>}
             </div>
           ))}
       </div>
-      <p>The full lesson player with progress tracking arrives in the next slice.</p>
     </div>
   )
 }

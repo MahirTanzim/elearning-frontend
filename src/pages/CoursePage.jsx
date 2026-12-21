@@ -183,7 +183,7 @@ export default function CoursePage() {
               <p>
                 <b>You are enrolled.</b>
               </p>
-              <Link to="/my-learning">Go to my learning</Link>
+              <Link to={`/learn/${course.id}`}>Continue learning</Link>
             </>
           ) : (
             <>
