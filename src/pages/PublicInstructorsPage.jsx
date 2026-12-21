@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { publicApi } from '../api/client'
 import Avatar from '../components/Avatar'
+import { RatingBadge } from '../components/Stars'
 
 export default function PublicInstructorsPage() {
   const [items, setItems] = useState(null)
@@ -35,6 +36,7 @@ export default function PublicInstructorsPage() {
                   {i.fullName}
                 </Link>
                 <div className="instructor-card__meta">{i.headline}</div>
+                <div className="instructor-card__meta"><RatingBadge avg={i.avgRating} count={i.ratingCount} /></div>
                 <div className="instructor-card__meta">{i.expertise}</div>
               </div>
             </article>

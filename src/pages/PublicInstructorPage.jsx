@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { publicApi } from '../api/client'
 import Avatar from '../components/Avatar'
 import CourseCard from '../components/CourseCard'
+import ReviewsSection from '../components/ReviewsSection'
+import { RatingBadge } from '../components/Stars'
 
 // Links are validated on the server too, but we never trust one blindly in an href
 const safeHref = (url) => (/^https?:\/\//i.test(url) ? url : '#')
@@ -54,6 +56,7 @@ export default function PublicInstructorPage() {
           <h1 style={{ margin: 0 }}>{instructor.fullName}</h1>
           <div>{instructor.headline}</div>
           <div>{instructor.expertise}</div>
+          <div><RatingBadge avg={instructor.avgRating} count={instructor.ratingCount} /></div>
         </div>
       </div>
 
@@ -97,9 +100,7 @@ export default function PublicInstructorPage() {
           <CourseCard key={c.id} course={c} />
         ))}
       </div>
-
-      <h2>Ratings</h2>
-      <p>Ratings and reviews will appear here once learners can take this instructor's courses.</p>
+      <ReviewsSection kind="instructors" targetId={instructor.id} />
     </div>
   )
 }

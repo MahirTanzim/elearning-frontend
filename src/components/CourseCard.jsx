@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { LEVEL_LABELS, formatPrice } from '../utils/format'
+import { RatingBadge } from './Stars'
 
 export default function CourseCard({ course }) {
   return (
@@ -12,7 +13,8 @@ export default function CourseCard({ course }) {
         )}
         <h3 style={{ margin: '8px 0 4px' }}>{course.title}</h3>
       </Link>
-      <div>{course.instructorName}</div>
+      <div>{course.instructorName}</div>  
+      <div><RatingBadge avg={course.avgRating} count={course.ratingCount} /></div>
       <div>
         {LEVEL_LABELS[course.level] || course.level} | {course.categoryName}
       </div>

@@ -4,6 +4,8 @@ import api, { publicApi } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
 import Avatar from '../components/Avatar'
 import { LEVEL_LABELS, formatClock, formatPrice, formatTotal } from '../utils/format'
+import ReviewsSection from '../components/ReviewsSection'
+import { RatingBadge } from '../components/Stars'
 
 function PreviewLesson({ lesson, user, enrolled }) {
   const [videoUrl, setVideoUrl] = useState(null)
@@ -125,6 +127,7 @@ export default function CoursePage() {
 
       <h1>{course.title}</h1>
       <p>{course.subtitle}</p>
+      <p><RatingBadge avg={course.avgRating} count={course.ratingCount} /></p>
       <p>
         {LEVEL_LABELS[course.level] || course.level} | {course.language} | {course.sectionCount}{' '}
         {course.sectionCount === 1 ? 'section' : 'sections'} | {course.lessonCount}{' '}
@@ -196,7 +199,7 @@ export default function CoursePage() {
           )}
         </div>
       </div>
-
+      <ReviewsSection kind="courses" targetId={course.id} />
       <h2>Your instructor</h2>
       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         <Avatar name={course.instructor.fullName} url={course.instructor.avatarUrl} size={64} />
@@ -206,6 +209,7 @@ export default function CoursePage() {
           </Link>
           <div>{course.instructor.headline}</div>
           <div>{course.instructor.expertise}</div>
+          <div><RatingBadge avg={course.instructor.avgRating} count={course.instructor.ratingCount} /></div>
         </div>
       </div>
     </div>

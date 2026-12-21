@@ -21,7 +21,7 @@ export default function CatalogPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    publicApi.get('/public/categories').then((res) => setCategories(res.data)).catch(() => {})
+    publicApi.get('/public/categories').then((res) => setCategories(res.data)).catch(() => { })
   }, [])
 
   // keeps the search box in step with the URL (for example when the back button is used)
@@ -110,10 +110,11 @@ export default function CatalogPage() {
           <option value="price_asc">Price: low to high</option>
           <option value="price_desc">Price: high to low</option>
           <option value="title">Title A-Z</option>
+          <option value="rating">Highest rated</option>
         </select>{' '}
         {hasFilters && <button onClick={clearAll}>Clear all</button>}
       </p>
-      
+
 
       {error && <p style={{ color: 'red' }}>{error}</p>}
       {!data && !error && <p>Loading...</p>}
