@@ -1,0 +1,7 @@
+export { default as ForgotPasswordPage } from './pages/ForgotPasswordPage'
+export { default as LoginPage } from './pages/LoginPage'
+export { default as OAuthSuccessPage } from './pages/OAuthSuccessPage'
+export { default as ProtectedRoute } from './components/ProtectedRoute'
+export { default as RegisterPage } from './pages/RegisterPage'
+export { default as ResetPasswordPage } from './pages/ResetPasswordPage'
+export { default as VerifyEmailPage } from './pages/VerifyEmailPage'

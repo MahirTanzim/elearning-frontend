@@ -1,0 +1,7 @@
+export { default as AdminApplicationDetailPage } from './pages/AdminApplicationDetailPage'
+export { default as AdminApplicationsPage } from './pages/AdminApplicationsPage'
+export { default as AdminCourseDetailPage } from './pages/AdminCourseDetailPage'
+export { default as AdminCoursesPage } from './pages/AdminCoursesPage'
+export { default as AdminPage } from './pages/AdminPage'
+export { default as AdminUserDetailPage } from './pages/AdminUserDetailPage'
+export { default as AdminUsersPage } from './pages/AdminUsersPage'
