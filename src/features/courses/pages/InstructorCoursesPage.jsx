@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../../shared/services/apiClient'
+import { formatPrice } from '../../../shared/utils/format'
+import {
+  Alert,
+  EmptyState,
+  Skeleton,
+  StatusBadge,
+  Table,
+} from '../../../shared/components/ui'
+import '../styles/instructor-courses.css'
 
 export default function InstructorCoursesPage() {
   const [items, setItems] = useState(null)
@@ -14,47 +23,81 @@ export default function InstructorCoursesPage() {
   }, [])
 
   return (
-    <div>
-      <h1>My courses</h1>
-      <p>
-        <Link to="/">Home</Link> | <Link to="/instructor/courses/new">Create a new course</Link>
-      </p>
+    <div className="instructor-courses-page">
+      <header className="instructor-courses-page__header">
+        <div>
+          <h1>My courses</h1>
+          <p>Create, manage, and submit courses for review.</p>
+        </div>
+        <Link className="ui-button ui-button--primary" to="/instructor/courses/new">
+          Create a course
+        </Link>
+      </header>
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      {!items && !error && <p>Loading...</p>}
-      {items && items.length === 0 && <p>You have no courses yet.</p>}
+      {error && <Alert tone="error">{error}</Alert>}
+      {!items && !error && (
+        <div className="ui-card ui-card__body" aria-label="Loading courses">
+          <Skeleton width="44%" />
+          <Skeleton width="92%" height={32} />
+          <Skeleton width="72%" />
+        </div>
+      )}
+      {items && items.length === 0 && (
+        <EmptyState
+          title="You have no courses yet"
+          description="Create your first course and build its curriculum one section at a time."
+          action={<Link className="ui-button ui-button--primary" to="/instructor/courses/new">Create a course</Link>}
+        />
+      )}
       {items && items.length > 0 && (
-        <table border="1" cellPadding="6">
+        <Table>
           <thead>
             <tr>
-              <th>Title</th>
+              <th>Course</th>
               <th>Category</th>
               <th>Price</th>
               <th>Status</th>
-              <th>Last changed</th>
-              <th></th>
+              <th>Updated</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
             {items.map((c) => (
               <tr key={c.id}>
                 <td>
-                  {c.thumbnailUrl && <img src={c.thumbnailUrl} alt="" width={80} />}
+                  <div className="instructor-course-table__course">
+                    {c.thumbnailUrl ? (
+                      <img className="instructor-course-table__thumbnail" src={c.thumbnailUrl} alt="" />
+                    ) : (
+                      <span className="instructor-course-table__thumbnail-placeholder" aria-hidden="true">L</span>
+                    )}
+                    <span className="instructor-course-table__title">{c.title}</span>
+                  </div>
                 </td>
-                <td>{c.title}</td>
                 <td>{c.categoryName}</td>
+                <td>{formatPrice(c.price, c.currency)}</td>
                 <td>
-                  {Number(c.price) === 0 ? 'Free' : `${c.price} ${c.currency}`}
+                  <StatusBadge tone={
+                    c.status === 'PUBLISHED' ? 'success'
+                      : c.status === 'REJECTED' ? 'error'
+                        : c.status === 'SUBMITTED' ? 'info'
+                          : 'neutral'
+                  }>
+                    {c.status}
+                  </StatusBadge>
                 </td>
-                <td>{c.status}</td>
-                <td>{c.updatedAt ? new Date(c.updatedAt).toLocaleString() : ''}</td>
+                <td className="instructor-course-table__date">
+                  {c.updatedAt ? new Date(c.updatedAt).toLocaleString() : '—'}
+                </td>
                 <td>
-                  <Link to={`/instructor/courses/${c.id}`}>Edit</Link>
+                  <Link className="ui-button ui-button--secondary ui-button--sm" to={`/instructor/courses/${c.id}`}>
+                    Edit course
+                  </Link>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
     </div>
   )

@@ -1,65 +1,117 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../../shared/services/apiClient'
+import {
+  Alert,
+  EmptyState,
+  Field,
+  Select,
+  Skeleton,
+  StatusBadge,
+  Table,
+} from '../../../shared/components/ui'
+import '../styles/admin.css'
 
 const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']
 
 export default function AdminApplicationsPage() {
   const [status, setStatus] = useState('PENDING')
-  const [items, setItems] = useState(null)
-  const [error, setError] = useState('')
+  const [itemsState, setItemsState] = useState({ key: '', items: null, error: '' })
+  const items = itemsState.key === status ? itemsState.items : null
+  const error = itemsState.key === status ? itemsState.error : ''
 
   useEffect(() => {
-    setItems(null)
-    setError('')
     api
       .get('/admin/instructor-applications', { params: { status } })
-      .then((res) => setItems(res.data))
-      .catch(() => setError('Could not load applications.'))
+      .then((res) => setItemsState({ key: status, items: res.data, error: '' }))
+      .catch(() => setItemsState({
+        key: status,
+        items: null,
+        error: 'Could not load applications.',
+      }))
   }, [status])
 
   return (
-    <div>
-      <h1>Instructor applications</h1>
-      <p>
-        <Link to="/admin">Back</Link>
-      </p>
+    <div className="admin-page admin-list-page">
+      <header className="admin-list-page__header">
+        <div>
+          <h1>Instructor applications</h1>
+          <p>Review applicant profiles, qualifications, and supporting documents.</p>
+        </div>
+        <Link className="ui-button ui-button--secondary" to="/admin">Back to admin</Link>
+      </header>
 
-      <label>Show: </label>
-      <select value={status} onChange={(e) => setStatus(e.target.value)}>
-        {STATUSES.map((s) => (
-          <option key={s}>{s}</option>
-        ))}
-      </select>
+      <section className="admin-filter-bar" aria-label="Application filters">
+        <Field label="Application status" htmlFor="application-status">
+          <Select
+            id="application-status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            {STATUSES.map((item) => <option key={item}>{item}</option>)}
+          </Select>
+        </Field>
+      </section>
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      {!items && !error && <p>Loading...</p>}
-      {items && items.length === 0 && <p>Nothing here.</p>}
+      {error && <Alert tone="error">{error}</Alert>}
+      {!items && !error && (
+        <div className="ui-card ui-card__body" aria-label="Loading applications">
+          <Skeleton width="42%" />
+          <Skeleton width="90%" height={32} />
+          <Skeleton width="70%" />
+        </div>
+      )}
+      {items && items.length === 0 && (
+        <EmptyState
+          title="No applications in this status"
+          description="Choose another status to review existing applications."
+        />
+      )}
       {items && items.length > 0 && (
-        <table border="1" cellPadding="6">
+        <Table>
           <thead>
             <tr>
-              <th>Name</th>
+              <th>Applicant</th>
               <th>Email</th>
               <th>Headline</th>
               <th>Submitted</th>
-              <th></th>
+              <th>Status</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
             {items.map((a) => (
               <tr key={a.id}>
-                <td>{a.fullName}</td>
-                <td>{a.email}</td>
+                <td className="admin-table__primary">{a.fullName}</td>
+                <td className="admin-table__secondary">{a.email}</td>
                 <td>{a.headline}</td>
-                <td>{a.submittedAt ? new Date(a.submittedAt).toLocaleString() : ''}</td>
+                <td className="admin-table__date">
+                  {a.submittedAt ? new Date(a.submittedAt).toLocaleString() : '—'}
+                </td>
                 <td>
-                  <Link to={`/admin/instructor-applications/${a.id}`}>Review</Link>
+                  <StatusBadge
+                    tone={
+                      status === 'APPROVED' ? 'success'
+                        : status === 'REJECTED' || status === 'SUSPENDED' ? 'error'
+                          : status === 'PENDING' ? 'info'
+                            : 'neutral'
+                    }
+                  >
+                    {status}
+                  </StatusBadge>
+                </td>
+                <td>
+                  <Link
+                    className="ui-button ui-button--secondary ui-button--sm"
+                    to={`/admin/instructor-applications/${a.id}`}
+                  >
+                    Review
+                  </Link>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
     </div>
   )

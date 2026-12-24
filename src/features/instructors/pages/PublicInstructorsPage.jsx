@@ -3,6 +3,13 @@ import { Link } from 'react-router-dom'
 import { publicApi } from '../../../shared/services/apiClient'
 import Avatar from '../../../shared/components/Avatar'
 import { RatingBadge } from '../../../shared/components/Stars'
+import {
+  Alert,
+  Card,
+  EmptyState,
+  Skeleton,
+} from '../../../shared/components/ui'
+import '../styles/public-instructors.css'
 
 export default function PublicInstructorsPage() {
   const [items, setItems] = useState(null)
@@ -16,30 +23,51 @@ export default function PublicInstructorsPage() {
   }, [])
 
   return (
-    <div>
-      <h1>Our instructors</h1>
-      <p>
-        <Link to="/">Home</Link>
-      </p>
+    <div className="public-instructors-page">
+      <header className="public-instructors-page__header">
+        <h1>Meet our instructors</h1>
+        <p>Learn from experienced professionals sharing practical knowledge.</p>
+      </header>
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      {!items && !error && <p>Loading...</p>}
-      {items && items.length === 0 && <p>No instructors yet.</p>}
+      {error && <Alert tone="error">{error}</Alert>}
+      {!items && !error && (
+        <div className="public-instructors-grid" aria-label="Loading instructors">
+          {[1, 2, 3].map((item) => (
+            <div key={item} className="ui-card ui-card__body">
+              <Skeleton width={64} height={64} />
+              <Skeleton width="66%" />
+              <Skeleton width="90%" />
+            </div>
+          ))}
+        </div>
+      )}
+      {items && items.length === 0 && (
+        <EmptyState
+          title="No instructors listed yet"
+          description="Instructor profiles will appear here when they are available."
+        />
+      )}
 
       {items && items.length > 0 && (
-        <div className="instructor-list">
+        <div className="public-instructors-grid">
           {items.map((i) => (
-            <article key={i.id} className="instructor-card">
+            <Card
+              key={i.id}
+              interactive
+              className="public-instructor-card"
+            >
               <Avatar name={i.fullName} url={i.avatarUrl} size={64} />
-              <div className="instructor-card__details">
-                <Link className="instructor-card__name" to={`/instructors/${i.id}`}>
-                  {i.fullName}
+              <div>
+                <Link to={`/instructors/${i.id}`}>
+                  <strong>{i.fullName}</strong>
                 </Link>
-                <div className="instructor-card__meta">{i.headline}</div>
-                <div className="instructor-card__meta"><RatingBadge avg={i.avgRating} count={i.ratingCount} /></div>
-                <div className="instructor-card__meta">{i.expertise}</div>
+                <span>{i.headline}</span>
+                <div className="public-instructor-card__rating">
+                  <RatingBadge avg={i.avgRating} count={i.ratingCount} />
+                </div>
+                <span>{i.expertise}</span>
               </div>
-            </article>
+            </Card>
           ))}
         </div>
       )}

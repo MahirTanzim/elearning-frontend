@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api from '../../../shared/services/apiClient'
 import { downloadDocument } from '../../../shared/services/documentDownload'
+import Avatar from '../../../shared/components/Avatar'
 
 function errorText(err) {
   const data = err.response?.data

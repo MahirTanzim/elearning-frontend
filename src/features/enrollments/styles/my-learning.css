@@ -1,0 +1,141 @@
+.page-content > .my-learning-page {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.my-learning-page {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.my-learning-page__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.page-content > .my-learning-page .my-learning-page__header h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-3xl);
+  letter-spacing: -0.035em;
+}
+
+.page-content > .my-learning-page .my-learning-page__header p {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.my-learning-page__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.my-learning-card {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.my-learning-card__media {
+  min-height: 190px;
+  background: #e7ebf2;
+}
+
+.my-learning-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.my-learning-card__placeholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: #e9edf5;
+  color: var(--color-text-muted);
+  font-family: var(--font-heading);
+  font-size: var(--text-3xl);
+  font-weight: 800;
+}
+
+.my-learning-card__body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.page-content > .my-learning-page .my-learning-card__body h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  line-height: 1.35;
+}
+
+.my-learning-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.my-learning-card__progress {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.my-learning-card__progress-copy {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--text-xs);
+}
+
+.my-learning-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.my-learning-card__notice {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.my-learning-loading {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+@media (max-width: 1024px) {
+  .my-learning-page__grid,
+  .my-learning-loading {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .my-learning-page__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .my-learning-card {
+    grid-template-columns: 1fr;
+  }
+
+  .my-learning-card__media {
+    min-height: auto;
+    aspect-ratio: 16 / 9;
+  }
+}

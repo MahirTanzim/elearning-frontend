@@ -1,7 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../../../shared/services/apiClient'
 import { formatClock } from '../../../shared/utils/format'
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Progress,
+  Skeleton,
+  StatusBadge,
+} from '../../../shared/components/ui'
+import '../styles/learn.css'
 
 const SAVE_EVERY_MS = 15000
 
@@ -16,14 +25,14 @@ function VideoPlayer({ lesson, onCompleted }) {
   const [url, setUrl] = useState(null)
   const [error, setError] = useState('')
 
-  const fetchLink = async () => {
+  const fetchLink = useCallback(async () => {
     const res = await api.get(`/lessons/${lesson.id}/file-url`)
     return res.data.url
-  }
+  }, [lesson.id])
 
-  const save = (seconds) => {
+  const save = useCallback((seconds) => {
     api.put(`/learn/lessons/${lesson.id}/position`, { positionSeconds: Math.floor(seconds) }).catch(() => {})
-  }
+  }, [lesson.id])
 
   useEffect(() => {
     let cancelled = false
@@ -39,7 +48,7 @@ function VideoPlayer({ lesson, onCompleted }) {
       // the learner is leaving this lesson: remember where they stopped
       if (lastTime.current > 0) save(lastTime.current)
     }
-  }, [])
+  }, [fetchLink, save])
 
   const handleLoadedMetadata = () => {
     const v = videoRef.current
@@ -87,16 +96,15 @@ function VideoPlayer({ lesson, onCompleted }) {
     }
   }
 
-  if (error) return <p style={{ color: 'red' }}>{error}</p>
-  if (!url) return <p>Loading video...</p>
+  if (error) return <Alert tone="error">{error}</Alert>
+  if (!url) return <Skeleton height={420} />
 
   return (
     <video
       ref={videoRef}
       src={url}
       controls
-      width="720"
-      style={{ maxWidth: '100%' }}
+      className="learn-page__video"
       onLoadedMetadata={handleLoadedMetadata}
       onTimeUpdate={handleTimeUpdate}
       onPause={handlePause}
@@ -109,21 +117,28 @@ function VideoPlayer({ lesson, onCompleted }) {
 export default function LearnPage() {
   const { courseId, lessonId } = useParams()
   const navigate = useNavigate()
-  const [course, setCourse] = useState(null)
-  const [lesson, setLesson] = useState(null)
-  const [error, setError] = useState('')
-  const [lessonError, setLessonError] = useState('')
+  const [courseState, setCourseState] = useState({ key: '', course: null, error: '' })
+  const [lessonState, setLessonState] = useState({ key: '', lesson: null, error: '' })
   const [busy, setBusy] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const course = courseState.key === courseId ? courseState.course : null
+  const error = courseState.key === courseId ? courseState.error : ''
+  const lesson = lessonState.key === lessonId ? lessonState.lesson : null
+  const lessonError = lessonState.key === lessonId ? lessonState.error : ''
 
   // 1. the curriculum
   useEffect(() => {
-    setCourse(null)
-    setError('')
     api
       .get(`/learn/courses/${courseId}`)
-      .then((res) => setCourse(res.data))
+      .then((res) => setCourseState({ key: courseId, course: res.data, error: '' }))
       .catch((err) =>
-        setError(err.response?.status === 404 ? 'You are not enrolled in this course.' : 'Could not load the course.')
+        setCourseState({
+          key: courseId,
+          course: null,
+          error: err.response?.status === 404
+            ? 'You are not enrolled in this course.'
+            : 'Could not load the course.',
+        })
       )
   }, [courseId])
 
@@ -137,21 +152,24 @@ export default function LearnPage() {
   // 3. the lesson itself
   useEffect(() => {
     if (!lessonId) {
-      setLesson(null)
       return
     }
     let ignore = false
-    setLesson(null)
-    setLessonError('')
     api
       .get(`/learn/lessons/${lessonId}`)
       .then((res) => {
         if (ignore) return
-        setLesson(res.data)
+        setLessonState({ key: lessonId, lesson: res.data, error: '' })
         api.post(`/learn/lessons/${lessonId}/open`).catch(() => {})
       })
       .catch((err) => {
-        if (!ignore) setLessonError(err.response?.status === 404 ? 'Lesson not found.' : 'Could not load the lesson.')
+        if (!ignore) {
+          setLessonState({
+            key: lessonId,
+            lesson: null,
+            error: err.response?.status === 404 ? 'Lesson not found.' : 'Could not load the lesson.',
+          })
+        }
       })
     return () => {
       ignore = true // a slow, old request must never overwrite a newer one
@@ -162,17 +180,27 @@ export default function LearnPage() {
 
   // updates the sidebar and the progress bar without reloading everything
   const applyCompletion = (id, data) => {
-    setLesson((l) => (l && l.id === id ? { ...l, completed: data.lessonCompleted } : l))
-    setCourse((c) =>
-      c && {
-        ...c,
-        progress: data.progress,
-        sections: c.sections.map((s) => ({
-          ...s,
-          lessons: s.lessons.map((x) => (x.id === id ? { ...x, completed: data.lessonCompleted } : x)),
-        })),
-      }
-    )
+    setLessonState((state) => ({
+      ...state,
+      lesson:
+        state.lesson && state.lesson.id === id
+          ? { ...state.lesson, completed: data.lessonCompleted }
+          : state.lesson,
+    }))
+    setCourseState((state) => ({
+      ...state,
+      course:
+        state.course && {
+          ...state.course,
+          progress: data.progress,
+          sections: state.course.sections.map((section) => ({
+            ...section,
+            lessons: section.lessons.map((item) =>
+              item.id === id ? { ...item, completed: data.lessonCompleted } : item
+            ),
+          })),
+        },
+    }))
   }
 
   const setCompleted = async (completed) => {
@@ -182,7 +210,10 @@ export default function LearnPage() {
       applyCompletion(lesson.id, res.data)
       return true
     } catch {
-      setLessonError('Could not save your progress. Please try again.')
+      setLessonState((state) => ({
+        ...state,
+        error: 'Could not save your progress. Please try again.',
+      }))
       return false
     } finally {
       setBusy(false)
@@ -209,104 +240,189 @@ export default function LearnPage() {
       const res = await api.get(`/lessons/${lesson.id}/file-url`)
       window.open(res.data.url, '_blank', 'noopener')
     } catch {
-      setLessonError('Could not open the file.')
+      setLessonState((state) => ({
+        ...state,
+        error: 'Could not open the file.',
+      }))
     }
   }
 
   if (error) {
     return (
-      <div>
-        <p style={{ color: 'red' }}>{error}</p>
+      <div className="learn-page">
+        <Alert tone="error">{error}</Alert>
         <Link to="/my-learning">My learning</Link>
       </div>
     )
   }
-  if (!course) return <p>Loading...</p>
+  if (!course) {
+    return (
+      <div className="learn-page" aria-label="Loading course">
+        <Skeleton height={96} />
+        <Skeleton height={520} />
+      </div>
+    )
+  }
 
   const wrongCourse = lesson && String(lesson.courseId) !== String(courseId)
 
   return (
-    <div>
-      <p>
-        <Link to="/my-learning">My learning</Link> | <Link to="/">Home</Link>
-      </p>
-      <h1>{course.title}</h1>
+    <div className="learn-page">
+      <header className="learn-page__header">
+        <div>
+          <nav className="learn-page__breadcrumb" aria-label="Breadcrumb">
+            <Link to="/my-learning">My learning</Link>
+            <span aria-hidden="true">/</span>
+            <span>{course.title}</span>
+          </nav>
+          <h1 className="learn-page__title">{course.title}</h1>
+        </div>
+        <div className="learn-page__header-progress">
+          <Progress
+            value={course.progress.progressPercent}
+            label={`${course.title} course progress`}
+          />
+          <span>
+            {course.progress.progressPercent}% complete · {course.progress.completedCount} of{' '}
+            {course.progress.totalCount} lessons
+          </span>
+        </div>
+      </header>
 
-      <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        {/* ---------- sidebar ---------- */}
-        <div style={{ width: 300, border: '1px solid #ccc', padding: 12 }}>
-          <div>
-            <progress value={course.progress.progressPercent} max="100" style={{ width: '100%' }} />
+      <div className="learn-page__layout">
+        <button
+          type="button"
+          className="ui-button ui-button--secondary learn-page__sidebar-toggle"
+          onClick={() => setSidebarOpen(true)}
+        >
+          Course content
+        </button>
+        <button
+          type="button"
+          aria-label="Close course content"
+          className={`learn-page__sidebar-backdrop${sidebarOpen ? ' learn-page__sidebar-backdrop--open' : ''}`}
+          onClick={() => setSidebarOpen(false)}
+        />
+        <aside className={`learn-page__sidebar${sidebarOpen ? ' learn-page__sidebar--open' : ''}`}>
+          <div className="learn-page__sidebar-progress">
+            <Progress
+              value={course.progress.progressPercent}
+              label={`${course.title} course progress`}
+            />
+            <span>
+              {course.progress.progressPercent}% complete · {course.progress.completedCount} of{' '}
+              {course.progress.totalCount} lessons
+            </span>
           </div>
-          <div>
-            {course.progress.progressPercent}% complete ({course.progress.completedCount} of{' '}
-            {course.progress.totalCount} lessons)
-          </div>
-          {course.progress.courseCompleted && <p><b>Course completed. Well done!</b></p>}
+          {course.progress.courseCompleted && (
+            <div className="learn-page__completion">
+              <strong>Course completed.</strong>
+              <span>Well done. You can revisit any lesson.</span>
+            </div>
+          )}
 
-          {course.sections.map((s, i) => (
-            <div key={s.id}>
-              <h4 style={{ marginBottom: 4 }}>
-                Section {i + 1}: {s.title}
-              </h4>
-              <ul style={{ listStyle: 'none', paddingLeft: 0, marginTop: 0 }}>
-                {s.lessons.map((l) => (
-                  <li key={l.id} style={{ fontWeight: String(l.id) === lessonId ? 'bold' : 'normal' }}>
-                    {l.completed ? '✓' : '○'}{' '}
-                    <Link to={`/learn/${courseId}/lessons/${l.id}`}>{l.title}</Link>{' '}
-                    <small>
-                      [{l.type}
-                      {l.durationSeconds ? `, ${formatClock(l.durationSeconds)}` : ''}]
-                    </small>
+          {course.sections.map((section, index) => (
+            <section className="learn-page__section" key={section.id}>
+              <h2 className="learn-page__section-title">
+                Section {index + 1}: {section.title}
+              </h2>
+              <ul className="learn-page__lesson-list">
+                {section.lessons.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      className={`learn-page__lesson-link${String(item.id) === lessonId ? ' learn-page__lesson-link--current' : ''}`}
+                      to={`/learn/${courseId}/lessons/${item.id}`}
+                      onClick={() => setSidebarOpen(false)}
+                    >
+                      <span className="learn-page__lesson-state">{item.completed ? '✓' : '○'}</span>
+                      <span>
+                        {item.title}
+                        <small className="learn-page__lesson-meta">
+                          {item.type}
+                          {item.durationSeconds ? ` · ${formatClock(item.durationSeconds)}` : ''}
+                        </small>
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           ))}
-        </div>
+        </aside>
 
-        {/* ---------- lesson ---------- */}
-        <div style={{ flex: 1, minWidth: 300 }}>
-          {course.progress.totalCount === 0 && <p>This course has no lessons yet.</p>}
-          {lessonError && <p style={{ color: 'red' }}>{lessonError}</p>}
-          {lessonId && !lesson && !lessonError && <p>Loading lesson...</p>}
-          {wrongCourse && <p style={{ color: 'red' }}>This lesson does not belong to this course.</p>}
+        <section className="learn-page__lesson-panel">
+          {course.progress.totalCount === 0 && (
+            <EmptyState
+              title="This course has no lessons yet"
+              description="The instructor has not added lesson content."
+            />
+          )}
+          {lessonError && <Alert tone="error">{lessonError}</Alert>}
+          {lessonId && !lesson && !lessonError && <Skeleton height={360} />}
+          {wrongCourse && <Alert tone="error">This lesson does not belong to this course.</Alert>}
 
           {lesson && !wrongCourse && (
             <>
-              <h2>{lesson.title}</h2>
-              {lesson.description && <p style={{ whiteSpace: 'pre-wrap' }}>{lesson.description}</p>}
+              <header className="learn-page__lesson-header">
+                <div>
+                  <StatusBadge tone="info">{lesson.type}</StatusBadge>
+                  <h2 className="learn-page__lesson-title">{lesson.title}</h2>
+                  {lesson.description && (
+                    <p className="learn-page__lesson-description">{lesson.description}</p>
+                  )}
+                </div>
+              </header>
 
-              {lesson.type === 'TEXT' && <div style={{ whiteSpace: 'pre-wrap' }}>{lesson.textContent}</div>}
+              <div className="learn-page__content">
+                {lesson.type === 'TEXT' && (
+                  <div className="learn-page__text">{lesson.textContent}</div>
+                )}
 
-              {lesson.type === 'PDF' &&
-                (lesson.hasFile ? (
-                  <button onClick={openPdf}>Open the PDF notes</button>
-                ) : (
-                  <p>No file has been uploaded for this lesson.</p>
-                ))}
+                {lesson.type === 'PDF' &&
+                  (lesson.hasFile ? (
+                    <div className="learn-page__pdf">
+                      <p>Open the PDF in a new tab to read the lesson notes.</p>
+                      <Button variant="secondary" onClick={openPdf}>Open PDF notes</Button>
+                    </div>
+                  ) : (
+                    <Alert tone="info">No file has been uploaded for this lesson.</Alert>
+                  ))}
 
-              {lesson.type === 'VIDEO' &&
-                (lesson.hasFile ? (
-                  <VideoPlayer key={lesson.id} lesson={lesson} onCompleted={completeFromVideo} />
-                ) : (
-                  <p>No video has been uploaded for this lesson.</p>
-                ))}
+                {lesson.type === 'VIDEO' &&
+                  (lesson.hasFile ? (
+                    <VideoPlayer key={lesson.id} lesson={lesson} onCompleted={completeFromVideo} />
+                  ) : (
+                    <Alert tone="info">No video has been uploaded for this lesson.</Alert>
+                  ))}
+              </div>
 
-              <p>
-                <button disabled={!lesson.previousLessonId} onClick={() => goTo(lesson.previousLessonId)}>
-                  Previous
-                </button>{' '}
-                <button disabled={busy} onClick={() => setCompleted(!lesson.completed)}>
-                  {lesson.completed ? 'Mark as not complete' : 'Mark as complete'}
-                </button>{' '}
-                <button disabled={busy || !lesson.nextLessonId} onClick={completeAndContinue}>
-                  {lesson.completed ? 'Next' : 'Complete and continue'}
-                </button>
-              </p>
+              <div className="learn-page__controls">
+                <Button
+                  variant="secondary"
+                  disabled={!lesson.previousLessonId}
+                  onClick={() => goTo(lesson.previousLessonId)}
+                >
+                  Previous lesson
+                </Button>
+                <div className="learn-page__controls-group">
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => setCompleted(!lesson.completed)}
+                  >
+                    {lesson.completed ? 'Mark as not complete' : 'Mark as complete'}
+                  </Button>
+                  <Button
+                    disabled={busy || !lesson.nextLessonId}
+                    onClick={completeAndContinue}
+                  >
+                    {lesson.completed ? 'Next lesson' : 'Complete and continue'}
+                  </Button>
+                </div>
+              </div>
             </>
           )}
-        </div>
+        </section>
       </div>
     </div>
   )

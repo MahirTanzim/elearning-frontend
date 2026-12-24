@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { publicApi } from '../../../shared/services/apiClient'
-import { useAuth } from '../../../app/providers/AuthProvider'
+import { useAuth } from '../../../app/providers/useAuth'
 import { RatingBadge, StarInput, Stars } from '../../../shared/components/Stars'
 
 const PAGE_SIZE = 5
@@ -16,53 +16,59 @@ export default function ReviewsSection({ kind, targetId }) {
   const { user } = useAuth()
   const isAdmin = !!user?.roles.includes('ADMIN')
 
-  const [list, setList] = useState(null)
-  const [listError, setListError] = useState('')
-  const [page, setPage] = useState(0)
+  const pageKey = `${kind}:${targetId}`
+  const [pageState, setPageState] = useState({ key: pageKey, page: 0 })
+  const page = pageState.key === pageKey ? pageState.page : 0
   const [reloadKey, setReloadKey] = useState(0)
+  const listKey = `${kind}:${targetId}:${page}:${reloadKey}`
+  const [listState, setListState] = useState({ key: '', data: null, error: '' })
+  const list = listState.key === listKey ? listState.data : null
+  const listError = listState.key === listKey ? listState.error : ''
 
-  const [mine, setMine] = useState(null)
+  const mineKey = `${user?.id || ''}:${kind}:${targetId}`
+  const [mineState, setMineState] = useState({ key: '', data: null })
+  const mine = mineState.key === mineKey ? mineState.data : null
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    setPage(0)
-  }, [kind, targetId])
-
   // the public list and the summary
   useEffect(() => {
     let ignore = false
-    setListError('')
     publicApi
       .get(`/public/${kind}/${targetId}/reviews`, { params: { page, size: PAGE_SIZE } })
       .then((res) => {
-        if (!ignore) setList(res.data)
+        if (!ignore) setListState({ key: listKey, data: res.data, error: '' })
       })
       .catch(() => {
-        if (!ignore) setListError('Could not load the reviews.')
+        if (!ignore) setListState({
+          key: listKey,
+          data: null,
+          error: 'Could not load the reviews.',
+        })
       })
     return () => {
       ignore = true
     }
-  }, [kind, targetId, page, reloadKey])
+  }, [kind, targetId, page, reloadKey, listKey])
 
   // can this learner review, and what did they write before?
   useEffect(() => {
     if (!user) {
-      setMine(null)
       return
     }
     api
       .get(`/reviews/${kind}/${targetId}/mine`)
       .then((res) => {
-        setMine(res.data)
+        setMineState({ key: mineKey, data: res.data })
         setRating(res.data.review?.rating || 0)
         setComment(res.data.review?.comment || '')
       })
-      .catch(() => setMine(null))
-  }, [user?.id, kind, targetId])
+      .catch(() => setMineState({ key: mineKey, data: null }))
+  }, [user, kind, targetId, mineKey])
+
+  const setPage = (value) => setPageState({ key: pageKey, page: value })
 
   const submit = async (e) => {
     e.preventDefault()
@@ -74,7 +80,10 @@ export default function ReviewsSection({ kind, targetId }) {
     setMessage(null)
     try {
       const res = await api.put(`/reviews/${kind}/${targetId}/mine`, { rating, comment })
-      setMine((m) => ({ ...m, review: res.data.review }))
+      setMineState((state) => ({
+        ...state,
+        data: state.data && { ...state.data, review: res.data.review },
+      }))
       setPage(0)
       setReloadKey((k) => k + 1)
       setMessage({ ok: true, text: 'Thank you! Your review is saved.' })
@@ -91,7 +100,10 @@ export default function ReviewsSection({ kind, targetId }) {
     setMessage(null)
     try {
       await api.delete(`/reviews/${kind}/${targetId}/mine`)
-      setMine((m) => ({ ...m, review: null }))
+      setMineState((state) => ({
+        ...state,
+        data: state.data && { ...state.data, review: null },
+      }))
       setRating(0)
       setComment('')
       setPage(0)

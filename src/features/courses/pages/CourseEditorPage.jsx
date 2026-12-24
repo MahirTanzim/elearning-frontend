@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { publicApi } from '../../../shared/services/apiClient'
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  Progress,
+  Select,
+  Skeleton,
+  StatusBadge,
+  Textarea,
+} from '../../../shared/components/ui'
+import '../styles/course-editor.css'
 
 const LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'ALL_LEVELS']
 const LESSON_TYPES = ['VIDEO', 'PDF', 'TEXT']
@@ -142,35 +155,59 @@ function LessonRow({ lesson, index, count, locked, run, notify, onMove }) {
   }
 
   return (
-    <li>
-      [{lesson.type}] {lesson.title} {lesson.freePreview && <b>(free preview)</b>}{' '}
-      {!locked && (
-        <>
-          <button disabled={index === 0} onClick={() => onMove(index, -1)}>Up</button>{' '}
-          <button disabled={index === count - 1} onClick={() => onMove(index, 1)}>Down</button>{' '}
-          <button onClick={() => setOpen(!open)}>{open ? 'Close' : 'Edit'}</button>{' '}
-          <button onClick={remove}>Delete</button>
-        </>
-      )}
+    <li className="course-editor-lesson">
+      <div className="course-editor-lesson__head">
+        <div>
+          <p className="course-editor-lesson__title">{lesson.title}</p>
+          <div className="course-editor-lesson__meta">
+            <StatusBadge>{lesson.type}</StatusBadge>
+            {lesson.freePreview && <StatusBadge tone="info">Free preview</StatusBadge>}
+          </div>
+        </div>
+        {!locked && (
+          <div className="course-editor-lesson__actions">
+            <Button variant="secondary" size="sm" disabled={index === 0} onClick={() => onMove(index, -1)}>
+              Move up
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={index === count - 1}
+              onClick={() => onMove(index, 1)}
+            >
+              Move down
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setOpen(!open)}>
+              {open ? 'Close edit' : 'Edit'}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={remove}>Delete</Button>
+          </div>
+        )}
+      </div>
 
       {lesson.type !== 'TEXT' && (
-        <div style={{ marginLeft: 16 }}>
+        <div className="course-editor-lesson__file">
           {lesson.hasFile ? (
-            <>
+            <div className="course-editor-lesson__file-copy">
               File: {lesson.fileName} ({formatSize(lesson.fileSizeBytes)}
-              {lesson.durationSeconds ? `, ${formatDuration(lesson.durationSeconds)}` : ''}){' '}
-              <button onClick={preview}>Preview</button>{' '}
-              {!locked && <button onClick={removeFile}>Remove file</button>}
-            </>
+              {lesson.durationSeconds ? `, ${formatDuration(lesson.durationSeconds)}` : ''})
+            </div>
           ) : (
-            <i>No file uploaded yet.</i>
+            <span className="course-editor-lesson__file-copy">No file uploaded yet.</span>
           )}
-
+          <div className="course-editor-lesson__file-actions">
+            {lesson.hasFile && <Button variant="secondary" size="sm" onClick={preview}>Preview</Button>}
+            {!locked && lesson.hasFile && (
+              <Button variant="ghost" size="sm" onClick={removeFile}>Remove file</Button>
+            )}
+          </div>
           {!locked && (
-            <div>
-              {lesson.hasFile ? 'Replace' : 'Upload'}{' '}
-              {lesson.type === 'VIDEO' ? 'video (MP4 or WebM, max 200 MB)' : 'PDF (max 20 MB)'}:{' '}
-              <input
+            <div className="course-editor-lesson__upload">
+              <span className="course-editor-lesson__file-copy">
+                {lesson.hasFile ? 'Replace' : 'Upload'}{' '}
+                {lesson.type === 'VIDEO' ? 'video (MP4 or WebM, max 200 MB)' : 'PDF (max 20 MB)'}
+              </span>
+              <Input
                 type="file"
                 accept={lesson.type === 'VIDEO' ? '.mp4,.webm' : '.pdf'}
                 disabled={progress !== null}
@@ -180,43 +217,59 @@ function LessonRow({ lesson, index, count, locked, run, notify, onMove }) {
                 }}
               />
               {progress !== null && (
-                <span>
-                  {' '}
-                  <progress value={progress} max="100" /> {progress}%
-                </span>
+                <div>
+                  <Progress value={progress} label="Upload progress" />
+                  <span>{progress}%</span>
+                </div>
               )}
             </div>
           )}
-
           {videoUrl && (
-            <div>
-              <video src={videoUrl} controls width="480" />
-            </div>
+            <video className="course-editor-lesson__video" src={videoUrl} controls />
           )}
         </div>
       )}
 
       {open && (
-        <div style={{ marginLeft: 16 }}>
-          <div>
-            <label>Title </label>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} />
-          </div>
-          <div>
-            <label>Description </label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={2000} />
-          </div>
+        <div className="course-editor-lesson__edit">
+          <Field label="Title" htmlFor={`lesson-title-${lesson.id}`}>
+            <Input
+              id={`lesson-title-${lesson.id}`}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={150}
+            />
+          </Field>
+          <Field label="Description" htmlFor={`lesson-description-${lesson.id}`}>
+            <Textarea
+              id={`lesson-description-${lesson.id}`}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              maxLength={2000}
+            />
+          </Field>
           {lesson.type === 'TEXT' && (
-            <div>
-              <label>Text content </label>
-              <textarea value={textContent} onChange={(e) => setTextContent(e.target.value)} rows={8} cols={60} maxLength={20000} />
-            </div>
+            <Field label="Text content" htmlFor={`lesson-content-${lesson.id}`}>
+              <Textarea
+                id={`lesson-content-${lesson.id}`}
+                value={textContent}
+                onChange={(e) => setTextContent(e.target.value)}
+                rows={8}
+                maxLength={20000}
+              />
+            </Field>
           )}
           <label>
-            <input type="checkbox" checked={freePreview} onChange={(e) => setFreePreview(e.target.checked)} /> Free preview
+            <input
+              type="checkbox"
+              checked={freePreview}
+              onChange={(e) => setFreePreview(e.target.checked)}
+            />{' '}
+            Free preview
           </label>
           <div>
-            <button onClick={save}>Save lesson</button>
+            <Button onClick={save}>Save lesson</Button>
           </div>
         </div>
       )}
@@ -258,21 +311,32 @@ function SectionBlock({ section, index, count, locked, run, notify, onMove }) {
   }
 
   return (
-    <div style={{ border: '1px solid #aaa', padding: 8, marginBottom: 12 }}>
-      <h3>
-        Section {index + 1}: {section.title}{' '}
+    <div className="course-editor-section-block">
+      <header className="course-editor-section-block__header">
+        <h3>Section {index + 1}: {section.title}</h3>
         {!locked && (
-          <>
-            <button disabled={index === 0} onClick={() => onMove(index, -1)}>Up</button>{' '}
-            <button disabled={index === count - 1} onClick={() => onMove(index, 1)}>Down</button>{' '}
-            <button onClick={rename}>Rename</button>{' '}
-            <button onClick={remove}>Delete</button>
-          </>
+          <div className="course-editor-section-block__actions">
+            <Button variant="secondary" size="sm" disabled={index === 0} onClick={() => onMove(index, -1)}>
+              Move up
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={index === count - 1}
+              onClick={() => onMove(index, 1)}
+            >
+              Move down
+            </Button>
+            <Button variant="secondary" size="sm" onClick={rename}>Rename</Button>
+            <Button variant="ghost" size="sm" onClick={remove}>Delete</Button>
+          </div>
         )}
-      </h3>
+      </header>
 
-      {section.lessons.length === 0 && <p>No lessons yet.</p>}
-      <ol>
+      {section.lessons.length === 0 && (
+        <EmptyState title="No lessons in this section" description="Add the first lesson below." />
+      )}
+      <ol className="course-editor-lesson-list">
         {section.lessons.map((l, i) => (
           <LessonRow
             key={l.id}
@@ -288,15 +352,37 @@ function SectionBlock({ section, index, count, locked, run, notify, onMove }) {
       </ol>
 
       {!locked && (
-        <form onSubmit={addLesson}>
-          <input placeholder="Lesson title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} required />{' '}
-          <select value={type} onChange={(e) => setType(e.target.value)}>
-            {LESSON_TYPES.map((t) => <option key={t}>{t}</option>)}
-          </select>{' '}
-          <label>
-            <input type="checkbox" checked={freePreview} onChange={(e) => setFreePreview(e.target.checked)} /> Free preview
-          </label>{' '}
-          <button type="submit">Add lesson</button>
+        <form className="course-editor-add-form" onSubmit={addLesson}>
+          <Field label="Lesson title" htmlFor={`lesson-title-${section.id}`}>
+            <Input
+              id={`lesson-title-${section.id}`}
+              placeholder="Lesson title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={150}
+              required
+            />
+          </Field>
+          <Field label="Lesson type" htmlFor={`lesson-type-${section.id}`}>
+            <Select
+              id={`lesson-type-${section.id}`}
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+            >
+              {LESSON_TYPES.map((lessonType) => <option key={lessonType}>{lessonType}</option>)}
+            </Select>
+          </Field>
+          <div>
+            <label>
+              <input
+                type="checkbox"
+                checked={freePreview}
+                onChange={(e) => setFreePreview(e.target.checked)}
+              />{' '}
+              Free preview
+            </label>
+            <Button type="submit">Add lesson</Button>
+          </div>
         </form>
       )}
     </div>
@@ -317,24 +403,30 @@ function ThumbnailBox({ course, locked, run, notify }) {
   const remove = () => run(() => api.delete(`/instructor/courses/${course.id}/thumbnail`), 'Thumbnail removed.')
 
   return (
-    <div>
-      {course.thumbnailUrl ? (
-        <img src={course.thumbnailUrl} alt="Course thumbnail" width={240} style={{ display: 'block' }} />
-      ) : (
-        <p>No thumbnail yet.</p>
-      )}
+    <div className="course-editor-thumbnail">
+      <div className="course-editor-thumbnail__preview">
+        {course.thumbnailUrl ? (
+          <img src={course.thumbnailUrl} alt="Course thumbnail" />
+        ) : (
+          <span className="course-editor-thumbnail__placeholder" aria-hidden="true">L</span>
+        )}
+      </div>
       {!locked && (
-        <div>
-          PNG or JPG, at least 320x180, max 2 MB:{' '}
-          <input
-            type="file"
-            accept=".png,.jpg,.jpeg"
-            onChange={(e) => {
-              upload(e.target.files[0])
-              e.target.value = ''
-            }}
-          />{' '}
-          {course.thumbnailUrl && <button onClick={remove}>Remove thumbnail</button>}
+        <div className="course-editor-thumbnail__actions">
+          <Field label="Course thumbnail" htmlFor="course-thumbnail" hint="PNG or JPG, at least 320×180, up to 2 MB.">
+            <Input
+              id="course-thumbnail"
+              type="file"
+              accept=".png,.jpg,.jpeg"
+              onChange={(e) => {
+                upload(e.target.files[0])
+                e.target.value = ''
+              }}
+            />
+          </Field>
+          {course.thumbnailUrl && (
+            <Button variant="ghost" onClick={remove}>Remove thumbnail</Button>
+          )}
         </div>
       )}
     </div>
@@ -352,7 +444,8 @@ export default function CourseEditorPage() {
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
   const [newSection, setNewSection] = useState('')
-  const [readiness, setReadiness] = useState(null)
+  const [readinessState, setReadinessState] = useState({ key: '', data: null })
+  const readiness = readinessState.key === course?.id ? readinessState.data : null
 
   useEffect(() => {
     publicApi.get('/public/categories').then((res) => setCategories(res.data)).catch(() => { })
@@ -372,12 +465,11 @@ export default function CourseEditorPage() {
 
   useEffect(() => {
     if (!course || !['DRAFT', 'REJECTED', 'UNPUBLISHED'].includes(course.status)) {
-      setReadiness(null)
       return
     }
     api
       .get(`/instructor/courses/${course.id}/readiness`)
-      .then((res) => setReadiness(res.data))
+      .then((res) => setReadinessState({ key: course.id, data: res.data }))
       .catch(() => { })
   }, [course])
 
@@ -449,142 +541,259 @@ export default function CourseEditorPage() {
     if (ids) run(() => api.put(`/instructor/courses/${id}/sections/order`, { ids }))
   }
 
-  if (loading) return <p>Loading...</p>
+  if (loading) {
+    return (
+      <div className="course-editor-page" aria-label="Loading course">
+        <Skeleton height={150} />
+        <Skeleton height={420} />
+        <Skeleton height={320} />
+      </div>
+    )
+  }
 
   const locked = !isNew && course && !['DRAFT', 'REJECTED', 'UNPUBLISHED'].includes(course.status)
 
   return (
-    <div>
-      <h1>{isNew ? 'Create a course' : 'Edit course'}</h1>
-      <p>
-        <Link to="/instructor/courses">Back to my courses</Link>
-      </p>
+    <div className="course-editor-page">
+      <header className="course-editor-page__header">
+        <div>
+          <h1>{isNew ? 'Create a course' : 'Edit course'}</h1>
+          <p>
+            <Link to="/instructor/courses">Back to my courses</Link>
+          </p>
+        </div>
+        {!isNew && course && (
+          <div className="course-editor-page__status">
+            <span>Course status</span>
+            <StatusBadge
+              tone={
+                course.status === 'PUBLISHED' ? 'success'
+                  : course.status === 'REJECTED' ? 'error'
+                    : course.status === 'SUBMITTED' ? 'info'
+                      : 'neutral'
+              }
+            >
+              {course.status}
+            </StatusBadge>
+          </div>
+        )}
+      </header>
 
-      {message && <p style={{ color: message.ok ? 'green' : 'red' }}>{message.text}</p>}
-
-      {!isNew && course && (
-        <p>
-          <b>Status:</b> {course.status}
-        </p>
-      )}
+      {message && <Alert tone={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
       {!isNew && ['REJECTED', 'UNPUBLISHED'].includes(course?.status) && (
-        <p style={{ color: 'red' }}>
+        <Alert tone="error">
           {course.status === 'REJECTED' ? 'Rejected' : 'Unpublished by an admin'}:{' '}
           {course.rejectionReason || 'no reason given'}. Fix the problems and submit again.
-        </p>
+        </Alert>
       )}
-      {locked && <p>This course cannot be edited while it is {course.status}.</p>}
+      {locked && <Alert tone="info">This course cannot be edited while it is {course.status}.</Alert>}
 
-      <h2>Details</h2>
-      <form onSubmit={saveDetails}>
-        <fieldset disabled={locked || busy} style={{ border: 'none', padding: 0 }}>
+      <section className="course-editor-section">
+        <header className="course-editor-section__header">
           <div>
-            <label>Title </label>
-            <input value={form.title} onChange={setField('title')} minLength={5} maxLength={120} required size={50} />
+            <h2>Course details</h2>
+            <p>Set the information learners will see before they enroll.</p>
           </div>
-          <div>
-            <label>Subtitle </label>
-            <input value={form.subtitle} onChange={setField('subtitle')} maxLength={200} size={50} />
-          </div>
-          <div>
-            <label>Category </label>
-            <select value={form.categoryId} onChange={setField('categoryId')} required>
-              <option value="">Choose...</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label>Level </label>
-            <select value={form.level} onChange={setField('level')}>
-              {LEVELS.map((l) => <option key={l}>{l}</option>)}
-            </select>
-          </div>
-          <div>
-            <label>Language </label>
-            <input value={form.language} onChange={setField('language')} maxLength={30} required />
-          </div>
-          <div>
-            <label>Price (USD, 0 = free) </label>
-            <input type="number" min="0" max="9999.99" step="0.01" value={form.price} onChange={setField('price')} required />
-          </div>
-          <div>
-            <label>Description </label>
-            <textarea value={form.description} onChange={setField('description')} rows={5} cols={60} maxLength={5000} />
-          </div>
-          <div>
-            <label>What learners will learn (one per line) </label>
-            <textarea value={form.whatYouLearn} onChange={setField('whatYouLearn')} rows={4} cols={60} maxLength={2000} />
-          </div>
-          <div>
-            <label>Requirements (one per line) </label>
-            <textarea value={form.requirements} onChange={setField('requirements')} rows={3} cols={60} maxLength={2000} />
-          </div>
-          <button type="submit">{isNew ? 'Create course' : 'Save details'}</button>
-        </fieldset>
-      </form>
+        </header>
+        <form className="course-editor-form" onSubmit={saveDetails}>
+          <fieldset disabled={locked || busy} className="course-editor-form__grid">
+            <Field label="Title" htmlFor="course-title">
+              <Input
+                id="course-title"
+                value={form.title}
+                onChange={setField('title')}
+                minLength={5}
+                maxLength={120}
+                required
+              />
+            </Field>
+            <Field label="Subtitle" htmlFor="course-subtitle">
+              <Input
+                id="course-subtitle"
+                value={form.subtitle}
+                onChange={setField('subtitle')}
+                maxLength={200}
+              />
+            </Field>
+            <Field label="Category" htmlFor="course-category">
+              <Select
+                id="course-category"
+                value={form.categoryId}
+                onChange={setField('categoryId')}
+                required
+              >
+                <option value="">Choose...</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>{category.name}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Level" htmlFor="course-level">
+              <Select id="course-level" value={form.level} onChange={setField('level')}>
+                {LEVELS.map((level) => <option key={level}>{level}</option>)}
+              </Select>
+            </Field>
+            <Field label="Language" htmlFor="course-language">
+              <Input
+                id="course-language"
+                value={form.language}
+                onChange={setField('language')}
+                maxLength={30}
+                required
+              />
+            </Field>
+            <Field label="Price (USD, 0 = free)" htmlFor="course-price">
+              <Input
+                id="course-price"
+                type="number"
+                min="0"
+                max="9999.99"
+                step="0.01"
+                value={form.price}
+                onChange={setField('price')}
+                required
+              />
+            </Field>
+            <Field label="Description" htmlFor="course-description" className="course-editor-form__wide">
+              <Textarea
+                id="course-description"
+                value={form.description}
+                onChange={setField('description')}
+                rows={5}
+                maxLength={5000}
+              />
+            </Field>
+            <Field
+              label="What learners will learn (one per line)"
+              htmlFor="course-outcomes"
+              className="course-editor-form__wide"
+            >
+              <Textarea
+                id="course-outcomes"
+                value={form.whatYouLearn}
+                onChange={setField('whatYouLearn')}
+                rows={4}
+                maxLength={2000}
+              />
+            </Field>
+            <Field
+              label="Requirements (one per line)"
+              htmlFor="course-requirements"
+              className="course-editor-form__wide"
+            >
+              <Textarea
+                id="course-requirements"
+                value={form.requirements}
+                onChange={setField('requirements')}
+                rows={3}
+                maxLength={2000}
+              />
+            </Field>
+            <div className="course-editor-form__wide course-editor-form__actions">
+              <Button type="submit">{isNew ? 'Create course' : 'Save details'}</Button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
 
       {!isNew && course && (
         <>
-          <h2>Thumbnail</h2>
-          <ThumbnailBox course={course} locked={locked} run={run} notify={setMessage} />
-          <h2>Curriculum</h2>
-          {course.sections.length === 0 && <p>No sections yet. Add the first one below.</p>}
-          {course.sections.map((s, i) => (
-            <SectionBlock
-              key={s.id}
-              section={s}
-              index={i}
-              count={course.sections.length}
-              locked={locked}
-              run={run}
-              notify={setMessage}
-              onMove={moveSection}
-            />
-            
-          ))}
+          <section className="course-editor-section">
+            <header className="course-editor-section__header">
+              <div>
+                <h2>Thumbnail</h2>
+                <p>Choose a clear image that represents the course.</p>
+              </div>
+            </header>
+            <ThumbnailBox course={course} locked={locked} run={run} notify={setMessage} />
+          </section>
 
-          {!locked && (
-            <form onSubmit={addSection}>
-              <input placeholder="New section title" value={newSection} onChange={(e) => setNewSection(e.target.value)} maxLength={150} required />{' '}
-              <button type="submit" disabled={busy}>Add section</button>
-            </form>
-          )}
-                    <h2>Submit for review</h2>
-          {course.status === 'SUBMITTED' && (
-            <p>
-              Your course is waiting for an admin to review it.{' '}
-              <button onClick={withdrawCourse} disabled={busy}>Withdraw</button>
-            </p>
-          )}
-          {course.status === 'PUBLISHED' && <p>Your course is published.</p>}
-          {!locked && readiness && (
-            <>
-              {readiness.ready ? (
-                <p style={{ color: 'green' }}>Everything is in place. You can submit this course.</p>
-              ) : (
-                <>
-                  <p>Before you can submit, fix these:</p>
-                  <ul>
-                    {readiness.problems.map((problem) => (
-                      <li key={problem}>{problem}</li>
-                    ))}
-                  </ul>
-                </>
+          <section className="course-editor-section">
+            <header className="course-editor-section__header">
+              <div>
+                <h2>Curriculum</h2>
+                <p>Organize sections and lessons in the order learners should follow.</p>
+              </div>
+            </header>
+            <div className="course-editor-curriculum">
+              {course.sections.length === 0 && (
+                <EmptyState
+                  title="No sections yet"
+                  description="Add the first section below to start building your curriculum."
+                />
               )}
-              <button onClick={submitCourse} disabled={busy || !readiness.ready}>
-                Submit for review
-              </button>
-            </>
-          )}
+              {course.sections.map((section, index) => (
+                <SectionBlock
+                  key={section.id}
+                  section={section}
+                  index={index}
+                  count={course.sections.length}
+                  locked={locked}
+                  run={run}
+                  notify={setMessage}
+                  onMove={moveSection}
+                />
+              ))}
+              {!locked && (
+                <form className="course-editor-add-form" onSubmit={addSection}>
+                  <Field label="New section title" htmlFor="new-section">
+                    <Input
+                      id="new-section"
+                      value={newSection}
+                      onChange={(e) => setNewSection(e.target.value)}
+                      maxLength={150}
+                      required
+                    />
+                  </Field>
+                  <div />
+                  <Button type="submit" disabled={busy}>Add section</Button>
+                </form>
+              )}
+            </div>
+          </section>
 
-
-          {!locked && (
-            <p>
-              <button onClick={deleteCourse}>Delete this course</button>
-            </p>
-          )}
+          <section className="course-editor-section">
+            <header className="course-editor-section__header">
+              <div>
+                <h2>Submit for review</h2>
+                <p>Complete the readiness checklist before sending the course to an admin.</p>
+              </div>
+            </header>
+            {course.status === 'SUBMITTED' && (
+              <div className="course-editor-submit">
+                <p>Your course is waiting for an admin to review it.</p>
+                <Button variant="secondary" onClick={withdrawCourse} disabled={busy}>Withdraw</Button>
+              </div>
+            )}
+            {course.status === 'PUBLISHED' && (
+              <Alert tone="success">Your course is published.</Alert>
+            )}
+            {!locked && readiness && (
+              <div className="course-editor-readiness">
+                {readiness.ready ? (
+                  <Alert tone="success">Everything is in place. You can submit this course.</Alert>
+                ) : (
+                  <>
+                    <p>Before you can submit, fix these:</p>
+                    <ul>
+                      {readiness.problems.map((problem) => (
+                        <li key={problem}>{problem}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <Button onClick={submitCourse} disabled={busy || !readiness.ready}>
+                  Submit for review
+                </Button>
+              </div>
+            )}
+            {!locked && (
+              <div className="course-editor-submit">
+                <p>Deleting this course removes its sections, lessons, and files.</p>
+                <Button variant="ghost" onClick={deleteCourse}>Delete this course</Button>
+              </div>
+            )}
+          </section>
         </>
       )}
     </div>

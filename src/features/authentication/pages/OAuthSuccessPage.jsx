@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../../app/providers/AuthProvider'
+import { useAuth } from '../../../app/providers/useAuth'
+import { Spinner } from '../../../shared/components/ui'
+import AuthLayout from '../components/AuthLayout'
 
 export default function OAuthSuccessPage() {
   const { completeOAuthLogin } = useAuth()
@@ -23,7 +25,14 @@ export default function OAuthSuccessPage() {
     } else {
       navigate('/login?error=oauth_failed', { replace: true })
     }
-  }, [])
+  }, [completeOAuthLogin, navigate])
 
-  return <p>Signing you in...</p>
+  return (
+    <AuthLayout title="Signing you in" subtitle="Completing your secure Google sign-in.">
+      <div className="auth-loading">
+        <Spinner label="Signing in" />
+        <span>Signing you in...</span>
+      </div>
+    </AuthLayout>
+  )
 }

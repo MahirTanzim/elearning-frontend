@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { publicApi } from '../../../shared/services/apiClient'
+import { Alert, Button, Field, Input } from '../../../shared/components/ui'
+import AuthLayout from '../components/AuthLayout'
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams()
@@ -35,50 +37,67 @@ export default function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div>
-        <p>Missing reset token.</p>
-        <Link to="/forgot-password">Request a new link</Link>
-      </div>
+      <AuthLayout
+        title="Reset link unavailable"
+        subtitle="This link does not contain a reset token."
+        footer={<Link to="/forgot-password">Request a new link</Link>}
+      >
+        <Alert tone="error">Missing reset token.</Alert>
+      </AuthLayout>
     )
   }
 
   if (done) {
     return (
-      <div>
-        <h1>Password changed</h1>
-        <p>You can now log in with your new password.</p>
-        <Link to="/login">Go to login</Link>
-      </div>
+      <AuthLayout
+        title="Password changed"
+        subtitle="Your account is ready to use with the new password."
+        footer={<Link to="/login">Go to sign in</Link>}
+      >
+        <div className="auth-success">
+          <Alert tone="success">You can now sign in with your new password.</Alert>
+          <Link className="ui-button ui-button--primary" to="/login">Go to sign in</Link>
+        </div>
+      </AuthLayout>
     )
   }
 
   return (
-    <div>
-      <h1>Choose a new password</h1>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>New password </label>
-          <input
+    <AuthLayout
+      title="Choose a new password"
+      subtitle="Use 8–72 characters and confirm it below."
+      footer={<Link to="/forgot-password">Request a new link</Link>}
+    >
+      {error && <Alert tone="error">{error}</Alert>}
+      <form className="auth-form" onSubmit={handleSubmit}>
+        <Field label="New password" htmlFor="reset-password">
+          <Input
+            id="reset-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={8}
             maxLength={72}
+            autoComplete="new-password"
             required
           />
+        </Field>
+        <Field label="Repeat password" htmlFor="reset-confirm">
+          <Input
+            id="reset-confirm"
+            type="password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            autoComplete="new-password"
+            required
+          />
+        </Field>
+        <div className="auth-form__actions">
+          <Button type="submit" size="lg" disabled={submitting}>
+            {submitting ? 'Saving...' : 'Change password'}
+          </Button>
         </div>
-        <div>
-          <label>Repeat password </label>
-          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
-        </div>
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Saving...' : 'Change password'}
-        </button>
       </form>
-      <p>
-        <Link to="/forgot-password">Request a new link</Link>
-      </p>
-    </div>
+    </AuthLayout>
   )
 }

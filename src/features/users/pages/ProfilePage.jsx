@@ -1,8 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../../shared/services/apiClient'
-import { useAuth } from '../../../app/providers/AuthProvider'
+import { useAuth } from '../../../app/providers/useAuth'
 import Avatar from '../../../shared/components/Avatar'
+import {
+  Alert,
+  Button,
+  Field,
+  Input,
+  StatusBadge,
+} from '../../../shared/components/ui'
+import '../styles/profile.css'
 
 function errorText(err) {
   const data = err.response?.data
@@ -52,32 +60,59 @@ export default function ProfilePage() {
   }
 
   return (
-    <div>
-      <h1>My profile</h1>
-      <Avatar name={user.fullName} url={user.avatarUrl} size={100} />
+    <div className="profile-page">
+      <header className="profile-page__header">
+        <h1>My profile</h1>
+        <p>Manage the photo and account details associated with Learnly.</p>
+      </header>
 
-      {message && <p style={{ color: message.ok ? 'green' : 'red' }}>{message.text}</p>}
+      {message && <Alert tone={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
 
-      <div>
-        Photo (PNG or JPG, max 2 MB):{' '}
-        <input
-          type="file"
-          accept=".png,.jpg,.jpeg"
-          disabled={busy}
-          onChange={(e) => {
-            upload(e.target.files[0])
-            e.target.value = ''
-          }}
-        />{' '}
-        <button onClick={remove} disabled={busy}>
-          Remove photo
-        </button>
+      <div className="profile-page__grid">
+        <section className="profile-page__avatar-card">
+          <Avatar name={user.fullName} url={user.avatarUrl} size={112} />
+          <div>
+            <h2>Profile photo</h2>
+            <p>PNG or JPG, up to 2 MB.</p>
+          </div>
+          <div className="profile-page__upload">
+            <Field label="Choose a photo" htmlFor="profile-photo">
+              <Input
+                id="profile-photo"
+                type="file"
+                accept=".png,.jpg,.jpeg"
+                disabled={busy}
+                onChange={(e) => {
+                  upload(e.target.files[0])
+                  e.target.value = ''
+                }}
+              />
+            </Field>
+            <Button variant="ghost" onClick={remove} disabled={busy}>Remove photo</Button>
+          </div>
+        </section>
+
+        <section className="profile-page__details">
+          <h2>Account details</h2>
+          <div className="profile-page__detail">
+            <span>Name</span>
+            <strong>{user.fullName}</strong>
+          </div>
+          <div className="profile-page__detail">
+            <span>Email</span>
+            <strong>{user.email}</strong>
+          </div>
+          <div className="profile-page__detail">
+            <span>Roles</span>
+            <div className="profile-page__roles">
+              {user.roles.map((role) => (
+                <StatusBadge key={role} tone="info">{role}</StatusBadge>
+              ))}
+            </div>
+          </div>
+          <Link className="ui-button ui-button--secondary" to="/">Back to home</Link>
+        </section>
       </div>
-
-      <p>Name: {user.fullName}</p>
-      <p>Email: {user.email}</p>
-      <p>Roles: {user.roles.join(', ')}</p>
-      <Link to="/">Back</Link>
     </div>
   )
 }

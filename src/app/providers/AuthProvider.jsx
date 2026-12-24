@@ -1,32 +1,36 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import api, { publicApi, tokenStore } from '../../shared/services/apiClient'
+import { AuthContext } from './AuthContext'
 
-const AuthContext = createContext(null)
+async function fetchUser() {
+    if (!tokenStore.getAccess() && !tokenStore.getRefresh()) return null
+    try {
+        const res = await api.get('/me')
+        return res.data
+    } catch {
+        tokenStore.clear()
+        return null
+    }
+}
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null)
     const [loading, setLoading] = useState(true)
 
     const loadUser = useCallback(async () => {
-        if (!tokenStore.getAccess() && !tokenStore.getRefresh()) {
-            setUser(null)
-            setLoading(false)
-            return
-        }
-        try {
-            const res = await api.get('/me')
-            setUser(res.data)
-        } catch {
-            tokenStore.clear()
-            setUser(null)
-        } finally {
-            setLoading(false)
-        }
+        const nextUser = await fetchUser()
+        setUser(nextUser)
+        setLoading(false)
     }, [])
 
     useEffect(() => {
-        loadUser()
-    }, [loadUser])
+        const initialize = async () => {
+            const nextUser = await fetchUser()
+            setUser(nextUser)
+            setLoading(false)
+        }
+        initialize()
+    }, [])
 
     const login = async (email, password) => {
         const res = await publicApi.post('/auth/login', { email, password })
@@ -66,5 +70,3 @@ export function AuthProvider({ children }) {
   const value = { user, loading, login, register, logout, completeOAuthLogin, reloadUser: loadUser, refreshSession }    
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
-
-export const useAuth = () => useContext(AuthContext)

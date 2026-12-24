@@ -1,26 +1,37 @@
 import { Link } from 'react-router-dom'
 import { LEVEL_LABELS, formatPrice } from '../../../shared/utils/format'
 import { RatingBadge } from '../../../shared/components/Stars'
+import { Card, StatusBadge } from '../../../shared/components/ui'
+import '../styles/course-card.css'
 
 export default function CourseCard({ course }) {
   return (
-    <div style={{ border: '1px solid #ccc', width: 260, padding: 8 }}>
-      <Link to={`/courses/${course.slug}`}>
+    <Card interactive className="course-card">
+      <Link className="course-card__link" to={`/courses/${course.slug}`}>
         {course.thumbnailUrl ? (
-          <img src={course.thumbnailUrl} alt="" width={244} height={137} style={{ objectFit: 'cover', display: 'block' }} />
+          <div className="course-card__media">
+            <img src={course.thumbnailUrl} alt="" />
+          </div>
         ) : (
-          <div style={{ width: 244, height: 137, background: '#ddd' }} />
+          <div className="course-card__media">
+            <span className="course-card__placeholder" aria-hidden="true">L</span>
+          </div>
         )}
-        <h3 style={{ margin: '8px 0 4px' }}>{course.title}</h3>
+        <div className="course-card__body">
+          <div className="course-card__meta">
+            <StatusBadge>{course.categoryName}</StatusBadge>
+            <span>{LEVEL_LABELS[course.level] || course.level}</span>
+          </div>
+          <h3 className="course-card__title">{course.title}</h3>
+          <div className="course-card__instructor">By {course.instructorName}</div>
+          <div className="course-card__rating">
+            <RatingBadge avg={course.avgRating} count={course.ratingCount} />
+          </div>
+          <div className="course-card__footer">
+            <span className="course-card__price">{formatPrice(course.price, course.currency)}</span>
+          </div>
+        </div>
       </Link>
-      <div>{course.instructorName}</div>  
-      <div><RatingBadge avg={course.avgRating} count={course.ratingCount} /></div>
-      <div>
-        {LEVEL_LABELS[course.level] || course.level} | {course.categoryName}
-      </div>
-      <div>
-        <b>{formatPrice(course.price, course.currency)}</b>
-      </div>
-    </div>
+    </Card>
   )
 }

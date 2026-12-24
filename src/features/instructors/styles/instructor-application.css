@@ -1,0 +1,293 @@
+.page-content > .instructor-application-page {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.instructor-application-page {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.instructor-application-page__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.page-content > .instructor-application-page .instructor-application-page__header h1 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-3xl);
+  letter-spacing: -0.035em;
+}
+
+.page-content > .instructor-application-page .instructor-application-page__header p {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.instructor-application-page__status {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+}
+
+.instructor-application-page__status span {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.instructor-application-page__steps {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.instructor-application-step {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.instructor-application-step__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.page-content > .instructor-application-page .instructor-application-step__header h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-2xl);
+}
+
+.page-content > .instructor-application-page .instructor-application-step__header p {
+  max-width: 620px;
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.instructor-application-step__number {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-brand-50);
+  color: var(--color-brand-600);
+  font-weight: 800;
+}
+
+.instructor-application-form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.instructor-application-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.instructor-application-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.instructor-qualification-list,
+.instructor-link-list,
+.instructor-document-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.instructor-qualification {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.instructor-qualification__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.instructor-qualification__head strong {
+  color: var(--color-text);
+}
+
+.page-content > .instructor-application-page .instructor-qualification__head p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.instructor-document-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.instructor-document {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.instructor-document__copy {
+  min-width: 0;
+}
+
+.instructor-document__copy strong,
+.instructor-document__copy span {
+  display: block;
+}
+
+.instructor-document__copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instructor-document__copy span {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.instructor-link-row {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.instructor-application-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.page-content > .instructor-application-page .instructor-application-submit p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.page-content > .instructor-application-page .ui-label {
+  display: block;
+  margin: 0;
+}
+
+.page-content > .instructor-application-page .ui-input,
+.page-content > .instructor-application-page .ui-select,
+.page-content > .instructor-application-page .ui-textarea {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: none;
+}
+
+.page-content > .instructor-application-page .ui-textarea {
+  min-height: 112px;
+}
+
+.page-content > .instructor-application-page .ui-button {
+  min-height: 42px;
+  margin: 0;
+  padding-inline: var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-500);
+  color: #fff;
+  box-shadow: none;
+  transform: none;
+}
+
+.page-content > .instructor-application-page .ui-button--secondary {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.page-content > .instructor-application-page .ui-button--ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.page-content > .instructor-application-page .ui-button--sm {
+  min-height: 34px;
+  padding-inline: var(--space-3);
+}
+
+@media (max-width: 768px) {
+  .instructor-application-page__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .instructor-application-page__status {
+    justify-items: start;
+  }
+
+  .instructor-application-form__grid,
+  .instructor-document-list {
+    grid-template-columns: 1fr;
+  }
+
+  .instructor-link-row {
+    grid-template-columns: 1fr;
+  }
+
+  .instructor-application-submit {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  .instructor-application-page__header,
+  .instructor-application-step {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .instructor-application-step__header {
+    flex-direction: column;
+  }
+
+  .instructor-application-form__actions .ui-button,
+  .instructor-application-submit .ui-button {
+    width: 100%;
+  }
+}

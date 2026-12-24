@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useAuth } from '../../../app/providers/AuthProvider'
+import { useAuth } from '../../../app/providers/useAuth'
+import { Alert, Button, Field, Input } from '../../../shared/components/ui'
+import AuthLayout from '../components/AuthLayout'
 
 const urlErrors = {
     oauth_failed: 'Google login failed. Please try again.',
@@ -35,33 +37,52 @@ export default function LoginPage() {
     }
 
     return (
-        <div>
-            <h1>Login</h1>
-            {error && <p style={{ color: 'red' }}>{error}</p>}
-
-            <form onSubmit={handleSubmit}>
-                <div>
-                    <label>Email </label>
-                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <AuthLayout
+            title="Welcome back"
+            subtitle="Sign in to continue your courses and keep your progress."
+            footer={
+                <>
+                    New to Learnly? <Link to="/register">Create an account</Link>
+                </>
+            }
+        >
+            {error && <Alert tone="error">{error}</Alert>}
+            <form className="auth-form" onSubmit={handleSubmit}>
+                <Field label="Email" htmlFor="login-email">
+                    <Input
+                        id="login-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        autoComplete="email"
+                        required
+                    />
+                </Field>
+                <Field label="Password" htmlFor="login-password">
+                    <Input
+                        id="login-password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="current-password"
+                        required
+                    />
+                </Field>
+                <div className="auth-form__row">
+                    <span />
+                    <Link to="/forgot-password">Forgot password?</Link>
                 </div>
-                <div>
-                    <label>Password </label>
-                    <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <div className="auth-form__actions">
+                    <Button type="submit" size="lg" disabled={submitting}>
+                        {submitting ? 'Signing in...' : 'Sign in'}
+                    </Button>
                 </div>
-                <button type="submit" disabled={submitting}>
-                    {submitting ? 'Logging in...' : 'Login'}
-                </button>
             </form>
 
-            <p>or</p>
-            <a href="http://localhost:9090/oauth2/authorization/google">Continue with Google</a>
-            <p>
-                <Link to="/forgot-password">Forgot password?</Link>
-            </p>
-
-            <p>
-                No account? <Link to="/register">Register</Link>
-            </p>
-        </div>
+            <div className="auth-divider">or</div>
+            <a className="auth-google" href="http://localhost:9090/oauth2/authorization/google">
+                Continue with Google
+            </a>
+        </AuthLayout>
     )
 }

@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../../../shared/services/apiClient'
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  Pagination,
+  Select,
+  Skeleton,
+  StatusBadge,
+  Table,
+} from '../../../shared/components/ui'
+import '../styles/admin.css'
 
 const PAGE_SIZE = 20
 
@@ -10,30 +23,32 @@ export default function AdminUsersPage() {
   const role = params.get('role') || ''
   const status = params.get('status') || ''
   const page = Math.max(0, Number(params.get('page')) || 0)
+  const requestKey = [q, role, status, page].join('|')
 
-  const [search, setSearch] = useState(q)
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    setSearch(q)
-  }, [q])
+  const [searchState, setSearchState] = useState({ q, value: q })
+  const [dataState, setDataState] = useState({ key: '', data: null, error: '' })
+  const search = searchState.q === q ? searchState.value : q
+  const data = dataState.key === requestKey ? dataState.data : null
+  const error = dataState.key === requestKey ? dataState.error : ''
 
   useEffect(() => {
     let ignore = false
-    setError('')
     api
       .get('/admin/users', { params: { q, role, status, page, size: PAGE_SIZE } })
       .then((res) => {
-        if (!ignore) setData(res.data)
+        if (!ignore) setDataState({ key: requestKey, data: res.data, error: '' })
       })
       .catch(() => {
-        if (!ignore) setError('Could not load users.')
+        if (!ignore) setDataState({
+          key: requestKey,
+          data: null,
+          error: 'Could not load users.',
+        })
       })
     return () => {
       ignore = true
     }
-  }, [q, role, status, page])
+  }, [q, role, status, page, requestKey])
 
   // every filter change goes back to the first page
   const update = (changes) => {
@@ -47,82 +62,137 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <div>
-      <h1>Users</h1>
-      <p>
-        <Link to="/admin">Back</Link>
-      </p>
+    <div className="admin-page admin-list-page">
+      <header className="admin-list-page__header">
+        <div>
+          <h1>User management</h1>
+          <p>Search accounts and review access, roles, and account status.</p>
+        </div>
+        <Link className="ui-button ui-button--secondary" to="/admin">Back to admin</Link>
+      </header>
 
       <form
+        className="admin-filter-bar"
         onSubmit={(e) => {
           e.preventDefault()
           update({ q: search.trim() })
         }}
       >
-        <input
-          placeholder="Search name or email"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          maxLength={100}
-          size={30}
-        />{' '}
-        <button type="submit">Search</button>{' '}
-        <select value={role} onChange={(e) => update({ role: e.target.value })}>
-          <option value="">All roles</option>
-          <option>LEARNER</option>
-          <option>INSTRUCTOR</option>
-          <option>ADMIN</option>
-        </select>{' '}
-        <select value={status} onChange={(e) => update({ status: e.target.value })}>
-          <option value="">Active and banned</option>
-          <option>ACTIVE</option>
-          <option>BANNED</option>
-          <option>DELETED</option>
-        </select>
+        <div className="admin-filter-bar__search">
+          <Field label="Search users" htmlFor="user-search">
+            <Input
+              id="user-search"
+              placeholder="Search name or email"
+              value={search}
+              onChange={(e) => setSearchState({ q, value: e.target.value })}
+              maxLength={100}
+            />
+          </Field>
+        </div>
+        <Field label="Role" htmlFor="user-role">
+          <Select
+            id="user-role"
+            value={role}
+            onChange={(e) => update({ role: e.target.value })}
+          >
+            <option value="">All roles</option>
+            <option>LEARNER</option>
+            <option>INSTRUCTOR</option>
+            <option>ADMIN</option>
+          </Select>
+        </Field>
+        <Field label="Status" htmlFor="user-status">
+          <Select
+            id="user-status"
+            value={status}
+            onChange={(e) => update({ status: e.target.value })}
+          >
+            <option value="">Active and banned</option>
+            <option>ACTIVE</option>
+            <option>BANNED</option>
+            <option>DELETED</option>
+          </Select>
+        </Field>
+        <Button type="submit">Search users</Button>
       </form>
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      {!data && !error && <p>Loading...</p>}
-      {data && <p>{data.totalElements} users</p>}
-      {data && data.items.length === 0 && <p>No users match.</p>}
+      {error && <Alert tone="error">{error}</Alert>}
+      {!data && !error && (
+        <div className="ui-card ui-card__body" aria-label="Loading users">
+          <Skeleton width="42%" />
+          <Skeleton width="90%" height={32} />
+          <Skeleton width="70%" />
+        </div>
+      )}
+      {data && data.items.length === 0 && (
+        <EmptyState
+          title="No users match"
+          description="Try another search or clear a role or status filter."
+        />
+      )}
 
       {data && data.items.length > 0 && (
-        <table border="1" cellPadding="6">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Roles</th>
-              <th>Status</th>
-              <th>Joined</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((u) => (
-              <tr key={u.id}>
-                <td>{u.fullName}</td>
-                <td>
-                  {u.email} {!u.emailVerified && <small>(unverified)</small>}
-                </td>
-                <td>{u.roles.join(', ')}</td>
-                <td>{u.status}</td>
-                <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : ''}</td>
-                <td>
-                  <Link to={`/admin/users/${u.id}`}>Manage</Link>
-                </td>
+        <>
+          <div className="admin-list-page__header">
+            <p><strong>{data.totalElements}</strong> users found</p>
+          </div>
+          <Table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Email</th>
+                <th>Roles</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Action</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.items.map((u) => (
+                <tr key={u.id}>
+                  <td className="admin-table__primary">{u.fullName}</td>
+                  <td className="admin-table__secondary">
+                    {u.email} {!u.emailVerified && <span> · unverified</span>}
+                  </td>
+                  <td>{u.roles.join(', ')}</td>
+                  <td>
+                    <StatusBadge
+                      tone={
+                        u.status === 'ACTIVE' ? 'success'
+                          : u.status === 'BANNED' ? 'error'
+                            : 'neutral'
+                      }
+                    >
+                      {u.status}
+                    </StatusBadge>
+                  </td>
+                  <td className="admin-table__date">
+                    {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}
+                  </td>
+                  <td>
+                    <Link
+                      className="ui-button ui-button--secondary ui-button--sm"
+                      to={`/admin/users/${u.id}`}
+                    >
+                      Manage
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </>
       )}
 
       {data && data.totalPages > 1 && (
-        <p>
-          <button disabled={page <= 0} onClick={() => update({ page: page - 1 })}>Previous</button> Page{' '}
-          {data.page + 1} of {data.totalPages}{' '}
-          <button disabled={page >= data.totalPages - 1} onClick={() => update({ page: page + 1 })}>Next</button>
-        </p>
+        <div className="admin-pagination">
+          <Pagination
+            page={data.page}
+            totalPages={data.totalPages}
+            onPrevious={() => update({ page: page - 1 })}
+            onNext={() => update({ page: page + 1 })}
+          />
+        </div>
       )}
     </div>
   )
